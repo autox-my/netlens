@@ -1,0 +1,16 @@
+export const PORT_HINTS: Record<number, string> = {
+  22: "SSH",
+  53: "DNS",
+  80: "HTTP",
+  443: "HTTPS",
+  445: "SMB File Sharing",
+  2375: "Docker TCP",
+  3306: "MySQL",
+  5432: "PostgreSQL",
+  6379: "Redis",
+  8006: "Proxmox UI",
+  8008: "Google Cast",
+  8009: "Google Cast",
+  8080: "HTTP Alt",
+  62078: "Apple iOS Sync",
+};

@@ -1,0 +1,12 @@
+schema: req.claim/4
+claim_id: REQ-0009
+statement: "The MCP Server shall expose list_security_alerts and get_dns_threats behind read-only bearer authentication."
+applicability: []
+relations: []
+rationale:
+  source: docs/adr/0001-unified-architecture.md
+  date: 2026-11-27
+  rejected_alternatives: []
+  assumptions: []
+tests:
+  - tests.test_security::test_mcp_security_tools_read_only

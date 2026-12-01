@@ -1,0 +1,79 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --nl-canvas: #09090b;
+  --nl-console: #0c0c0e;
+  --nl-slate: #111113;
+  --nl-chassis: #18181b;
+  --nl-hairline: #27272a;
+  --nl-bezel: #3f3f46;
+  --nl-muted: #71717a;
+  --nl-silver: #a1a1aa;
+  --nl-white: #fafafa;
+  --nl-emerald: #10b981;
+  --nl-phosphor: #34d399;
+  --nl-sky: #38bdf8;
+  --nl-amber: #f59e0b;
+  --nl-rose: #f43f5e;
+  --nl-violet: #a78bfa;
+  --bg-canvas: var(--nl-canvas);
+  --bg-surface: var(--nl-slate);
+  --border-subtle: var(--nl-hairline);
+  --color-scrollbar-thumb: var(--nl-bezel);
+  --color-scrollbar-track: var(--nl-canvas);
+  scrollbar-color: var(--color-scrollbar-thumb) var(--color-scrollbar-track);
+  font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  caret-color: var(--nl-phosphor);
+}
+
+body {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  overscroll-behavior-y: none;
+}
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--nl-phosphor);
+  outline-offset: 2px;
+}
+
+.font-mono-num {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+  container-type: inline-size;
+  -webkit-overflow-scrolling: touch;
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+@media (pointer: coarse) {
+  .touch-target {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

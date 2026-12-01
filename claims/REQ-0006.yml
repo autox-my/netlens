@@ -1,0 +1,11 @@
+schema: req.claim/4
+claim_id: REQ-0006
+statement: "The Frontend shall render path health, incidents, devices, and router logs against the same-origin /api endpoints."
+applicability: []
+relations: []
+rationale:
+  source: docs/adr/0001-unified-architecture.md
+  date: 2026-11-26
+  rejected_alternatives: []
+  assumptions: []
+evidence: process

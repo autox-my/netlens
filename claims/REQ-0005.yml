@@ -1,0 +1,12 @@
+schema: req.claim/4
+claim_id: REQ-0005
+statement: "The MCP Server shall enforce read-only bearer token authentication and return structured JSON without shell execution."
+applicability: []
+relations: []
+rationale:
+  source: docs/adr/0001-unified-architecture.md
+  date: 2026-11-26
+  rejected_alternatives: []
+  assumptions: []
+tests:
+  - tests.test_mcp::test_mcp_requires_token_and_returns_deterministic_json

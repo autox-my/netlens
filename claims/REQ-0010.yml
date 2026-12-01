@@ -1,0 +1,12 @@
+schema: req.claim/4
+claim_id: REQ-0010
+statement: "The Security Detector shall compute a deterministic security audit grade and checklist exposed via /api/security/audit and read-only MCP."
+applicability: []
+relations: []
+rationale:
+  source: docs/adr/0001-unified-architecture.md
+  date: 2026-11-27
+  rejected_alternatives: []
+  assumptions: []
+tests:
+  - tests.test_audit::test_security_audit_scoring_and_mcp

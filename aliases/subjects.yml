@@ -1,0 +1,48 @@
+schema: req.subject_registry/0
+version: 1
+subjects:
+  API:
+    label: The API
+    aliases:
+      - the api
+      - api
+  Classifier:
+    label: The Outage Classifier
+    aliases:
+      - the outage classifier
+      - outage classifier
+  SyslogReceiver:
+    label: The Syslog Receiver
+    aliases:
+      - the syslog receiver
+      - syslog receiver
+  LanScanner:
+    label: The LAN Scanner
+    aliases:
+      - the lan scanner
+      - lan scanner
+  McpServer:
+    label: The MCP Server
+    aliases:
+      - the mcp server
+      - mcp server
+  Frontend:
+    label: The Frontend
+    aliases:
+      - the frontend
+      - frontend
+  SecurityDetector:
+    label: The Security Detector
+    aliases:
+      - the security detector
+      - security detector
+  WebhookNotifier:
+    label: The Webhook Notifier
+    aliases:
+      - the webhook notifier
+      - webhook notifier
+  Optimizer:
+    label: The Optimizer
+    aliases:
+      - the optimizer
+      - optimizer

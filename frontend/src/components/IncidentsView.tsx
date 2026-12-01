@@ -1,0 +1,105 @@
+import { useState } from "react";
+import { Check, Copy, FileText } from "lucide-react";
+import { api } from "../api";
+import type { Incident } from "../types";
+
+const CAUSE_STYLE: Record<Incident["root_cause"], string> = {
+  router: "border-rose-500/40 bg-rose-500/10 text-rose-300",
+  isp: "border-amber-500/40 bg-amber-500/10 text-amber-300",
+  wan: "border-violet-500/40 bg-violet-500/10 text-violet-300",
+  dns: "border-sky-500/40 bg-sky-500/10 text-sky-300",
+  degraded: "border-zinc-700 bg-zinc-800 text-zinc-300",
+};
+
+export function IncidentsView({ incidents }: { incidents: Incident[] }) {
+  const [copied, setCopied] = useState(false);
+  const [copying, setCopying] = useState(false);
+  const [copyError, setCopyError] = useState<string | null>(null);
+
+  const handleCopyDossier = async () => {
+    setCopying(true);
+    setCopyError(null);
+    try {
+      const md = await api.dossier();
+      await navigator.clipboard.writeText(md);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      setCopyError(err instanceof Error ? err.message : "Failed to copy ISP dossier");
+    } finally {
+      setCopying(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      {copyError && (
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-rose-500/40 bg-rose-950/25 px-4 py-2.5 text-xs text-rose-200">
+          <span>{copyError}</span>
+          <button type="button" onClick={() => setCopyError(null)} className="text-rose-300 hover:text-rose-100">
+            Dismiss
+          </button>
+        </div>
+      )}
+      <div className="flex flex-col gap-3 rounded-xl border border-zinc-800/80 bg-[#111113] p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-sm font-medium text-zinc-100">Outage & Flap Forensics</h2>
+          <p className="text-xs text-zinc-400">Consecutive drops are grouped and attributed to Router, ISP, or WAN.</p>
+        </div>
+        <button
+          type="button"
+          disabled={copying}
+          onClick={handleCopyDossier}
+          className="touch-target inline-flex w-full items-center justify-center gap-2 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-100 transition-colors hover:bg-zinc-800 disabled:opacity-50 sm:w-auto sm:py-1.5"
+        >
+          {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5 text-zinc-400" />}
+          {copied ? "Copied ISP Dossier" : "Copy ISP Dossier (Markdown)"}
+        </button>
+      </div>
+
+      {incidents.length === 0 ? (
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-800 bg-[#111113] py-16 text-center">
+          <FileText className="mb-2 h-6 w-6 text-zinc-600" />
+          <p className="text-sm text-zinc-300">No incidents recorded yet</p>
+          <p className="mt-1 text-xs text-zinc-500">Flaps and outages will automatically appear here with root cause attribution.</p>
+        </div>
+      ) : (
+        <div className="space-y-2.5">
+          {incidents.map((inc) => (
+            <article
+              key={inc.id ?? inc.started_at}
+              className="flex flex-col gap-3 rounded-xl border border-zinc-800/80 bg-[#111113] p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4"
+            >
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`rounded-md border px-2 py-0.5 font-mono-num text-[11px] font-medium uppercase ${
+                      CAUSE_STYLE[inc.root_cause]
+                    }`}
+                  >
+                    {inc.root_cause}
+                  </span>
+                  <span className="text-sm font-medium text-zinc-100">{inc.summary}</span>
+                </div>
+                <div className="font-mono-num text-xs text-zinc-500">
+                  Started {new Date(inc.started_at).toLocaleString()}
+                  {inc.ended_at ? ` · Resolved ${new Date(inc.ended_at).toLocaleTimeString()}` : " · Ongoing"}
+                </div>
+              </div>
+              <div className="flex items-center gap-5 border-t border-zinc-800/70 pt-2.5 font-mono-num text-xs sm:border-t-0 sm:pt-0">
+                <div className="sm:text-right">
+                  <div className="text-[10px] text-zinc-500">DURATION</div>
+                  <div className="text-zinc-200">{inc.duration_sec}s</div>
+                </div>
+                <div className="sm:text-right">
+                  <div className="text-[10px] text-zinc-500">FLAPS</div>
+                  <div className="text-zinc-200">{inc.flap_count}</div>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

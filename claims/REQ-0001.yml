@@ -1,0 +1,16 @@
+schema: req.claim/4
+claim_id: REQ-0001
+statement: "The API shall respond to a health check within 200 ms."
+applicability: []
+relations: []
+rationale:
+  source: docs/adr/0001-unified-architecture.md
+  date: 2026-11-26
+  rejected_alternatives: []
+  assumptions: []
+pins:
+  operator: LE
+  value: "0.2"
+  unit: s
+tests:
+  - tests.test_api::test_health_endpoint_fast

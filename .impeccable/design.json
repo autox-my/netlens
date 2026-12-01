@@ -1,0 +1,404 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-27T01:58:00+08:00",
+  "title": "Design System: NetLens",
+  "extensions": {
+    "colorMeta": {
+      "signal-emerald": {
+        "role": "primary",
+        "displayName": "Signal Emerald",
+        "canonical": "#10B981",
+        "tonalRamp": [
+          "#042F21",
+          "#064E3B",
+          "#047857",
+          "#059669",
+          "#10B981",
+          "#34D399",
+          "#6EE7B7",
+          "#D1FAE5"
+        ]
+      },
+      "phosphor-emerald": {
+        "role": "primary",
+        "displayName": "Phosphor Emerald",
+        "canonical": "#34D399",
+        "tonalRamp": [
+          "#042F21",
+          "#065F46",
+          "#059669",
+          "#10B981",
+          "#34D399",
+          "#6EE7B7",
+          "#A7F3D0",
+          "#ECFDF5"
+        ]
+      },
+      "fiber-sky": {
+        "role": "secondary",
+        "displayName": "Fiber Sky",
+        "canonical": "#38BDF8",
+        "tonalRamp": [
+          "#082F49",
+          "#0C4A6E",
+          "#0369A1",
+          "#0284C7",
+          "#0EA5E9",
+          "#38BDF8",
+          "#7DD3FC",
+          "#E0F2FE"
+        ]
+      },
+      "mesh-violet": {
+        "role": "secondary",
+        "displayName": "Mesh Violet",
+        "canonical": "#A78BFA",
+        "tonalRamp": [
+          "#2E1065",
+          "#4C1D95",
+          "#6D28D9",
+          "#7C3AED",
+          "#8B5CF6",
+          "#A78BFA",
+          "#C4B5FD",
+          "#EDE9FE"
+        ]
+      },
+      "alert-amber": {
+        "role": "tertiary",
+        "displayName": "Alert Amber",
+        "canonical": "#F59E0B",
+        "tonalRamp": [
+          "#451A03",
+          "#78350F",
+          "#B45309",
+          "#D97706",
+          "#F59E0B",
+          "#FBBF24",
+          "#FCD34D",
+          "#FEF3C7"
+        ]
+      },
+      "fault-rose": {
+        "role": "tertiary",
+        "displayName": "Fault Rose",
+        "canonical": "#F43F5E",
+        "tonalRamp": [
+          "#4C0519",
+          "#881337",
+          "#BE123C",
+          "#E11D48",
+          "#F43F5E",
+          "#FB7185",
+          "#FDA4AF",
+          "#FFE4E6"
+        ]
+      },
+      "obsidian-canvas": {
+        "role": "neutral",
+        "displayName": "Obsidian Canvas",
+        "canonical": "#09090B",
+        "tonalRamp": [
+          "#09090B",
+          "#111113",
+          "#18181B",
+          "#27272A",
+          "#3F3F46",
+          "#71717A",
+          "#A1A1AA",
+          "#FAFAFA"
+        ]
+      },
+      "console-well": {
+        "role": "neutral",
+        "displayName": "Console Well",
+        "canonical": "#0C0C0E",
+        "tonalRamp": [
+          "#09090B",
+          "#0C0C0E",
+          "#18181B",
+          "#27272A",
+          "#3F3F46",
+          "#71717A",
+          "#A1A1AA",
+          "#F4F4F5"
+        ]
+      },
+      "rack-slate": {
+        "role": "neutral",
+        "displayName": "Rack Slate",
+        "canonical": "#111113",
+        "tonalRamp": [
+          "#09090B",
+          "#111113",
+          "#18181B",
+          "#27272A",
+          "#3F3F46",
+          "#71717A",
+          "#A1A1AA",
+          "#FAFAFA"
+        ]
+      },
+      "chassis-zinc": {
+        "role": "neutral",
+        "displayName": "Chassis Zinc",
+        "canonical": "#18181B",
+        "tonalRamp": [
+          "#09090B",
+          "#111113",
+          "#18181B",
+          "#27272A",
+          "#3F3F46",
+          "#71717A",
+          "#D4D4D8",
+          "#FAFAFA"
+        ]
+      },
+      "hairline-zinc": {
+        "role": "neutral",
+        "displayName": "Hairline Zinc",
+        "canonical": "#27272A",
+        "tonalRamp": [
+          "#09090B",
+          "#18181B",
+          "#27272A",
+          "#3F3F46",
+          "#52525B",
+          "#71717A",
+          "#A1A1AA",
+          "#E4E4E7"
+        ]
+      },
+      "bezel-zinc": {
+        "role": "neutral",
+        "displayName": "Bezel Zinc",
+        "canonical": "#3F3F46",
+        "tonalRamp": [
+          "#09090B",
+          "#18181B",
+          "#27272A",
+          "#3F3F46",
+          "#52525B",
+          "#71717A",
+          "#A1A1AA",
+          "#F4F4F5"
+        ]
+      },
+      "muted-ash": {
+        "role": "neutral",
+        "displayName": "Muted Ash",
+        "canonical": "#71717A",
+        "tonalRamp": [
+          "#18181B",
+          "#27272A",
+          "#3F3F46",
+          "#52525B",
+          "#71717A",
+          "#A1A1AA",
+          "#D4D4D8",
+          "#F4F4F5"
+        ]
+      },
+      "secondary-silver": {
+        "role": "neutral",
+        "displayName": "Secondary Silver",
+        "canonical": "#A1A1AA",
+        "tonalRamp": [
+          "#18181B",
+          "#27272A",
+          "#3F3F46",
+          "#71717A",
+          "#A1A1AA",
+          "#D4D4D8",
+          "#E4E4E7",
+          "#FAFAFA"
+        ]
+      },
+      "instrument-white": {
+        "role": "neutral",
+        "displayName": "Instrument White",
+        "canonical": "#FAFAFA",
+        "tonalRamp": [
+          "#09090B",
+          "#18181B",
+          "#27272A",
+          "#52525B",
+          "#A1A1AA",
+          "#D4D4D8",
+          "#F4F4F5",
+          "#FAFAFA"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display Metric",
+        "purpose": "KPI card readouts and the Security Audit letter grade badge."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "App wordmark and top-level view headings."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section headers, hop titles, incident summaries, and alert headlines."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Subtitles, table cells, navigation items, buttons, and filter controls."
+      },
+      "label": {
+        "displayName": "Micro Label",
+        "purpose": "Uppercase hop roles, MEDIAN/JITTER/LOSS headers, severity chips, and port tags."
+      }
+    },
+    "shadows": [
+      {
+        "name": "led-emerald",
+        "value": "0 0 8px rgba(16, 185, 129, 0.6)",
+        "purpose": "Ambient phosphor halo behind healthy live hop status dots."
+      },
+      {
+        "name": "led-amber",
+        "value": "0 0 8px rgba(245, 158, 11, 0.6)",
+        "purpose": "Ambient phosphor halo behind degraded live hop status dots."
+      },
+      {
+        "name": "led-rose",
+        "value": "0 0 8px rgba(244, 63, 94, 0.7)",
+        "purpose": "Ambient phosphor halo behind down live hop status dots."
+      },
+      {
+        "name": "tooltip-floating",
+        "value": "0 20px 25px -5px rgba(0, 0, 0, 0.45), 0 8px 10px -6px rgba(0, 0, 0, 0.35)",
+        "purpose": "Separation for the floating latency chart hover readout."
+      }
+    ],
+    "motion": [
+      {
+        "name": "color-shift",
+        "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Default hover and active color transition for buttons, tabs, and filter pills."
+      }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Secondary Action Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Quiet dark-chassis utility button for copying dossiers, audit reports, or navigating from topology details.",
+      "html": "<button type=\"button\" class=\"ds-btn-secondary\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/></svg><span>Copy Audit Report</span></button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; gap: 6px; border-radius: 8px; border: 1px solid #3F3F46; background: #18181B; padding: 6px 12px; font-family: 'IBM Plex Sans', sans-serif; font-size: 12px; font-weight: 500; color: #F4F4F5; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-secondary svg { color: #A1A1AA; } .ds-btn-secondary:hover { background: #27272A; } .ds-btn-secondary:focus-visible { outline: 1px solid #71717A; outline-offset: 2px; }"
+    },
+    {
+      "name": "Semantic Action Button",
+      "kind": "button",
+      "refersTo": "button-semantic",
+      "description": "Tinted-glass emerald confirmation button for trusting devices or approving drifted ports.",
+      "html": "<button type=\"button\" class=\"ds-btn-semantic\">Approve Ports</button>",
+      "css": ".ds-btn-semantic { display: inline-flex; align-items: center; gap: 6px; border-radius: 8px; border: 1px solid rgba(16, 185, 129, 0.3); background: rgba(16, 185, 129, 0.1); padding: 6px 12px; font-family: 'IBM Plex Sans', sans-serif; font-size: 12px; font-weight: 500; color: #6EE7B7; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-semantic:hover { background: rgba(16, 185, 129, 0.2); } .ds-btn-semantic:focus-visible { outline: 1px solid #34D399; outline-offset: 2px; }"
+    },
+    {
+      "name": "Search Input",
+      "kind": "input",
+      "refersTo": "input-search",
+      "description": "Recessed obsidian search well with leading magnifier icon for filtering devices or router syslog.",
+      "html": "<div class=\"ds-search-wrap\"><svg class=\"ds-search-icon\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><input type=\"search\" class=\"ds-search-input\" placeholder=\"Filter by IP, MAC, vendor, name…\" /></div>",
+      "css": ".ds-search-wrap { position: relative; width: 260px; } .ds-search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: #71717A; pointer-events: none; } .ds-search-input { width: 100%; border-radius: 8px; border: 1px solid var(--border-subtle, #27272A); background: var(--bg-canvas, #09090B); padding: 6px 12px 6px 34px; font-family: 'IBM Plex Sans', sans-serif; font-size: 12px; color: #F4F4F5; transition: border-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-search-input::placeholder { color: #71717A; } .ds-search-input:focus { outline: none; border-color: #52525B; }"
+    },
+    {
+      "name": "Primary Segmented Navigation",
+      "kind": "nav",
+      "refersTo": "nav-segmented",
+      "description": "Header pill-track navigation with active zinc tab and optional high/critical alert badge.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Primary\"><button type=\"button\" class=\"ds-nav-item ds-nav-active\" aria-current=\"page\">Overview</button><button type=\"button\" class=\"ds-nav-item\">Topology</button><button type=\"button\" class=\"ds-nav-item\">Security <span class=\"ds-nav-badge\">2</span></button><button type=\"button\" class=\"ds-nav-item\">Devices</button></nav>",
+      "css": ".ds-nav { display: inline-flex; align-items: center; gap: 4px; border-radius: 8px; border: 1px solid var(--border-subtle, #27272A); background: var(--bg-surface, #111113); padding: 4px; } .ds-nav-item { display: inline-flex; align-items: center; gap: 6px; border: none; border-radius: 6px; background: transparent; padding: 6px 12px; font-family: 'IBM Plex Sans', sans-serif; font-size: 12px; font-weight: 500; color: #A1A1AA; cursor: pointer; transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1), background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-nav-item:hover { color: #E4E4E7; } .ds-nav-active { background: #27272A; color: #F4F4F5; } .ds-nav-badge { border-radius: 9999px; background: rgba(244, 63, 94, 0.2); padding: 1px 6px; font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; font-size: 10px; color: #FDA4AF; }"
+    },
+    {
+      "name": "Segmented Filter Control",
+      "kind": "nav",
+      "refersTo": "filter-segmented",
+      "description": "Compact recessed filter switch used for time windows (1h/6h/24h) and list filters (open/all).",
+      "html": "<div class=\"ds-filter\"><button type=\"button\" class=\"ds-filter-btn\">1h</button><button type=\"button\" class=\"ds-filter-btn\">6h</button><button type=\"button\" class=\"ds-filter-btn ds-filter-active\">24h</button></div>",
+      "css": ".ds-filter { display: inline-flex; border-radius: 8px; border: 1px solid var(--border-subtle, #27272A); background: var(--bg-canvas, #09090B); padding: 2px; } .ds-filter-btn { border: none; border-radius: 6px; background: transparent; padding: 4px 10px; font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; font-size: 12px; color: #A1A1AA; cursor: pointer; transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1), background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-filter-btn:hover { color: #E4E4E7; } .ds-filter-active { background: #27272A; color: #F4F4F5; }"
+    },
+    {
+      "name": "Operational Status Pill",
+      "kind": "chip",
+      "refersTo": "chip-status",
+      "description": "Tinted-glass pill badge with live status dot showing overall network health in the sticky header.",
+      "html": "<span class=\"ds-status-pill\"><span class=\"ds-status-dot\"></span>Operational</span>",
+      "css": ".ds-status-pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 9999px; border: 1px solid rgba(16, 185, 129, 0.3); background: rgba(16, 185, 129, 0.1); padding: 2px 8px; font-family: 'IBM Plex Sans', sans-serif; font-size: 11px; font-weight: 500; color: #6EE7B7; } .ds-status-dot { width: 6px; height: 6px; border-radius: 9999px; background: #34D399; }"
+    },
+    {
+      "name": "KPI Metric Card",
+      "kind": "card",
+      "refersTo": "card-kpi",
+      "description": "Flat rack-slate metric tile pairing a top label and semantic icon with a 24px tabular mono figure.",
+      "html": "<div class=\"ds-kpi-card\"><div class=\"ds-kpi-head\"><span>24h Path Uptime</span><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#34D399\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2\"/></svg></div><div class=\"ds-kpi-value\">99.98%</div><div class=\"ds-kpi-sub\">All hops nominal</div></div>",
+      "css": ".ds-kpi-card { width: 220px; border-radius: 12px; border: 1px solid rgba(39, 39, 42, 0.8); background: var(--bg-surface, #111113); padding: 16px; font-family: 'IBM Plex Sans', sans-serif; } .ds-kpi-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: #A1A1AA; } .ds-kpi-value { margin-top: 8px; font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; font-size: 24px; font-weight: 600; letter-spacing: -0.025em; color: #F4F4F5; } .ds-kpi-sub { margin-top: 4px; font-size: 12px; color: #71717A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }"
+    },
+    {
+      "name": "Hop Telemetry Card",
+      "kind": "custom",
+      "refersTo": "card-hop",
+      "description": "Signature recessed per-hop diagnostic card with glowing LED indicator and 3-column MEDIAN/JITTER/LOSS tabular grid.",
+      "html": "<div class=\"ds-hop-card\"><div class=\"ds-hop-top\"><div><div class=\"ds-hop-role\">ISP</div><div class=\"ds-hop-label\">ISP Gateway</div><div class=\"ds-hop-host\">198.51.100.1</div></div><span class=\"ds-hop-led\" title=\"healthy\"></span></div><div class=\"ds-hop-grid\"><div><div class=\"ds-hop-k\">MEDIAN</div><div class=\"ds-hop-v\">4.2 ms</div></div><div><div class=\"ds-hop-k\">JITTER</div><div class=\"ds-hop-v ds-hop-dim\">0.6 ms</div></div><div><div class=\"ds-hop-k\">LOSS</div><div class=\"ds-hop-v ds-hop-ok\">0.0%</div></div></div><div class=\"ds-hop-delta\">→ +3.4 ms link delta</div></div>",
+      "css": ".ds-hop-card { width: 230px; border-radius: 8px; border: 1px solid var(--border-subtle, #27272A); background: rgba(9, 9, 11, 0.7); padding: 14px; font-family: 'IBM Plex Sans', sans-serif; } .ds-hop-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; } .ds-hop-role { font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; color: #71717A; } .ds-hop-label { font-size: 14px; font-weight: 500; color: #F4F4F5; } .ds-hop-host { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; font-size: 12px; color: #71717A; } .ds-hop-led { margin-top: 4px; width: 10px; height: 10px; border-radius: 9999px; background: #34D399; box-shadow: 0 0 8px rgba(16, 185, 129, 0.6); } .ds-hop-grid { margin-top: 16px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; border-top: 1px solid rgba(39, 39, 42, 0.7); padding-top: 12px; } .ds-hop-k { font-size: 10px; color: #71717A; } .ds-hop-v { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 500; color: #F4F4F5; } .ds-hop-dim { color: #D4D4D8; font-weight: 400; } .ds-hop-ok { color: #34D399; } .ds-hop-delta { margin-top: 8px; font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; font-size: 11px; color: #71717A; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Rackmount Oscilloscope",
+    "overview": "NetLens is an austere, forensic, and calm dark-room diagnostic instrument where network signals speak first. Every chrome decision recedes into matte obsidian and zinc surfaces so that a single millisecond spike, packet-loss percentage, or untrusted MAC address registers immediately during a 2 AM outage triage — whether viewed on a desktop monitor or a phone screen.\n\nVisual restraint is functional rather than decorative. The interface avoids consumer-router gloss, loud neon dashboards, and decorative gradients. Color is earned exclusively by live telemetry state, link medium, or security severity, while tabular monospace numerals keep shifting metrics locked to a steady vertical rhythm.",
+    "keyCharacteristics": [
+      "Matte obsidian and zinc tonal layering separated by crisp 1px hairlines.",
+      "Semantic signal accents reserved strictly for health, severity, link class, and chart series.",
+      "Tabular JetBrains Mono numerals paired with compact IBM Plex Sans interface copy.",
+      "Flat-by-default panels with ambient glow confined to live LED indicators and floating chart tooltips.",
+      "Refined, restrained controls that stay quiet at rest and surface tint only when state or action demands attention."
+    ],
+    "rules": [
+      {
+        "name": "The Signal-Only Color Rule",
+        "body": "Chromatic hues appear only to communicate live status, security severity, link class, or chart series differentiation. Decorative gradients, brand hero washes, and unmotivated colored backgrounds are prohibited.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tinted-Glass Semantics Rule",
+        "body": "Status pills, severity badges, and semantic action buttons use translucent fills (10%–15% opacity) paired with 30%–50% opacity borders in the same hue rather than solid saturated blocks, keeping dark-room luminance balanced.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Lock Rule",
+        "body": "Every dynamic number — RTT, jitter, packet loss, uptime percentage, timestamps, IP/MAC addresses, port numbers, and alert counts — must use JetBrains Mono with font-variant-numeric: tabular-nums so live updates never cause horizontal layout shift.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat-Chassis Rule",
+        "body": "Cards, tables, inputs, and buttons never cast drop shadows at rest or on hover. Shadows are reserved strictly for live LED indicator glows and floating chart tooltips.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do preserve the obsidian-to-zinc tonal ladder (obsidian-canvas → rack-slate → chassis-zinc) with 1px hairline-zinc borders for all new views and cards.",
+      "Do apply JetBrains Mono with tabular-nums to every numeric readout, timestamp, IP/MAC address, and port number.",
+      "Do reserve chromatic colors strictly for live status, severity, link medium, and chart series per The Signal-Only Color Rule.",
+      "Do wrap wide tables and diagrams in horizontal scroll containers so phone-sized outage triage never breaks viewport width.",
+      "Do use tinted-glass fills (10%–15% opacity) with 30%–50% borders for badges and semantic actions."
+    ],
+    "donts": [
+      "Don't add decorative gradients, glowing neon card borders, or consumer-router gloss anywhere in the interface.",
+      "Don't apply drop shadows to cards, buttons, or inputs — shadows belong strictly to LED indicator glows and floating chart tooltips.",
+      "Don't use proportional sans-serif fonts for live telemetry metrics where changing digits would cause horizontal jitter.",
+      "Don't introduce light-gray or white surface cards that break the dark-room instrument contrast.",
+      "Don't invent solid saturated primary buttons for routine utility actions; keep neutral actions quiet in chassis-zinc."
+    ]
+  }
+}

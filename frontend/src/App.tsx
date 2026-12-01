@@ -1,0 +1,277 @@
+import { useCallback, useEffect, useState } from "react";
+import { Activity, AlertOctagon, Gauge, Laptop, Network, Radar, RefreshCw, ShieldAlert, Terminal, WifiOff } from "lucide-react";
+import { api } from "./api";
+import { DevicesView } from "./components/DevicesView";
+import { IncidentsView } from "./components/IncidentsView";
+import { LogsMcpView } from "./components/LogsMcpView";
+import { OptimizeView } from "./components/OptimizeView";
+import { OverviewView } from "./components/OverviewView";
+import { SecurityView } from "./components/SecurityView";
+import { TopologyView } from "./components/TopologyView";
+import type {
+  DeviceRecord,
+  Incident,
+  McpInfo,
+  OptimizationReport,
+  OverviewResponse,
+  SecurityAuditReport,
+  SecurityOverviewResponse,
+  SyslogEntry,
+  TimeseriesResponse,
+} from "./types";
+
+type Page = "overview" | "topology" | "optimize" | "security" | "incidents" | "devices" | "logs";
+
+export function App() {
+  const [page, setPage] = useState<Page>("overview");
+  const [hours, setHours] = useState(24);
+  const [overview, setOverview] = useState<OverviewResponse | null>(null);
+  const [timeseries, setTimeseries] = useState<TimeseriesResponse | null>(null);
+  const [incidents, setIncidents] = useState<Incident[]>([]);
+  const [devices, setDevices] = useState<DeviceRecord[]>([]);
+  const [logs, setLogs] = useState<SyslogEntry[]>([]);
+  const [logSearch, setLogSearch] = useState("");
+  const [mcpInfo, setMcpInfo] = useState<McpInfo | null>(null);
+  const [security, setSecurity] = useState<SecurityOverviewResponse | null>(null);
+  const [audit, setAudit] = useState<SecurityAuditReport | null>(null);
+  const [optLatest, setOptLatest] = useState<OptimizationReport | null>(null);
+  const [optHistory, setOptHistory] = useState<OptimizationReport[]>([]);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [retrying, setRetrying] = useState(false);
+
+  const loadAll = useCallback(async () => {
+    try {
+      const [ov, ts, inc, dev, lg, mi, sec, aud, oLat, oHist] = await Promise.all([
+        api.overview(),
+        api.timeseries(hours),
+        api.incidents(50),
+        api.devices(),
+        api.syslog({ q: logSearch || undefined, limit: 150 }),
+        api.mcpInfo(),
+        api.securityOverview(),
+        api.securityAudit(),
+        api.optimizeLatest(),
+        api.optimizeHistory(15),
+      ]);
+      setOverview(ov);
+      setTimeseries(ts);
+      setIncidents(inc);
+      setDevices(dev);
+      setLogs(lg);
+      setMcpInfo(mi);
+      setSecurity(sec);
+      setAudit(aud);
+      setOptLatest(oLat);
+      setOptHistory(oHist);
+      setSyncError(null);
+    } catch (err) {
+      // Keep last known telemetry visible while surfacing stale/offline state
+      setSyncError(err instanceof Error ? err.message : "Unable to reach NetLens API");
+    }
+  }, [hours, logSearch]);
+
+  const handleRetry = async () => {
+    setRetrying(true);
+    await loadAll();
+    setRetrying(false);
+  };
+
+  useEffect(() => {
+    loadAll();
+    const timer = setInterval(loadAll, 5000);
+    return () => clearInterval(timer);
+  }, [loadAll]);
+
+  useEffect(() => {
+    const es = new EventSource("/api/stream");
+    es.onmessage = (ev) => {
+      try {
+        setOverview(JSON.parse(ev.data) as OverviewResponse);
+      } catch {
+        // Ignore malformed frame
+      }
+    };
+    return () => es.close();
+  }, []);
+
+  useEffect(() => {
+    const pages: Page[] = ["overview", "topology", "optimize", "security", "incidents", "devices", "logs"];
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) {
+        return;
+      }
+      const idx = Number(e.key) - 1;
+      if (idx >= 0 && idx < pages.length) {
+        setPage(pages[idx]);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const badge = syncError && !overview
+    ? { text: "Offline", cls: "border-rose-500/40 bg-rose-500/15 text-rose-300", dot: "bg-rose-500" }
+    : syncError
+      ? { text: "Reconnecting", cls: "border-amber-500/40 bg-amber-500/15 text-amber-300", dot: "bg-amber-400" }
+      : overview?.overall_status === "outage"
+        ? { text: "Outage Detected", cls: "border-rose-500/40 bg-rose-500/15 text-rose-300", dot: "bg-rose-500" }
+        : overview?.overall_status === "degraded"
+          ? { text: "Degraded", cls: "border-amber-500/40 bg-amber-500/15 text-amber-300", dot: "bg-amber-400" }
+          : { text: "Operational", cls: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300", dot: "bg-emerald-400" };
+
+  const navItems: Array<{ id: Page; label: string; shortLabel: string; icon: React.ReactNode; badge?: number }> = [
+    { id: "overview", label: "Overview", shortLabel: "Overview", icon: <Activity className="h-4 w-4 md:h-3.5 md:w-3.5" /> },
+    { id: "topology", label: "Topology", shortLabel: "Topology", icon: <Network className="h-4 w-4 md:h-3.5 md:w-3.5" /> },
+    { id: "optimize", label: "Optimize", shortLabel: "Optimize", icon: <Gauge className="h-4 w-4 md:h-3.5 md:w-3.5" /> },
+    {
+      id: "security",
+      label: "Security",
+      shortLabel: "Security",
+      icon: <ShieldAlert className="h-4 w-4 md:h-3.5 md:w-3.5" />,
+      badge: security?.open_high_crit || undefined,
+    },
+    { id: "incidents", label: "Incidents", shortLabel: "Outages", icon: <AlertOctagon className="h-4 w-4 md:h-3.5 md:w-3.5" /> },
+    { id: "devices", label: "Devices", shortLabel: "Devices", icon: <Laptop className="h-4 w-4 md:h-3.5 md:w-3.5" /> },
+    { id: "logs", label: "Logs & MCP", shortLabel: "Logs", icon: <Terminal className="h-4 w-4 md:h-3.5 md:w-3.5" /> },
+  ];
+
+  return (
+    <div className="min-h-screen bg-[#09090B] text-[#FAFAFA]">
+      <header className="sticky top-0 z-20 border-b border-zinc-800/80 bg-[#09090B]/90 backdrop-blur">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 sm:px-5 sm:py-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900">
+              <Radar className="h-4 w-4 text-emerald-400" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2.5">
+                <h1 className="text-sm font-semibold tracking-tight text-zinc-100">NetLens</h1>
+                <span
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium ${badge.cls}`}
+                  title={
+                    syncError
+                      ? "Telemetry sync interrupted — attempting to reconnect to NetLens backend"
+                      : "Background guard active: 1s path probes, 15m port-drift & security audit, live DNS/syslog correlation"
+                  }
+                >
+                  <span className={`h-1.5 w-1.5 rounded-full ${badge.dot} ${!syncError && overview?.overall_status === "healthy" ? "animate-pulse" : ""}`} />
+                  {badge.text}
+                </span>
+              </div>
+              <p className="truncate text-[11px] text-zinc-500">
+                {syncError
+                  ? "Visibility, Performance & Security · Telemetry Sync Interrupted"
+                  : "Visibility, Performance & Security · Background Guard Active"}
+              </p>
+            </div>
+          </div>
+
+          <nav aria-label="Primary" className="hidden items-center gap-1 rounded-lg border border-zinc-800 bg-[#111113] p-1 md:flex">
+            {navItems.map((item) => {
+              const active = page === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => setPage(item.id)}
+                  className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                    active ? "bg-zinc-800 text-zinc-100" : "text-zinc-400 hover:text-zinc-200"
+                  }`}
+                >
+                  {item.icon}
+                  {item.label}
+                  {item.badge ? (
+                    <span className="ml-0.5 rounded-full bg-rose-500/20 px-1.5 py-0.5 font-mono-num text-[10px] leading-none text-rose-300">
+                      {item.badge}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-7xl px-3.5 py-4 pb-24 sm:px-5 sm:py-6 md:pb-6">
+        {syncError && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mb-4 flex flex-col gap-2.5 rounded-xl border border-amber-500/35 bg-amber-950/20 px-4 py-3 text-xs text-amber-200 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div className="flex items-start gap-2.5 sm:items-center">
+              <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-amber-400 sm:mt-0" />
+              <div>
+                <span className="font-medium">Telemetry sync interrupted.</span>{" "}
+                <span className="text-amber-200/80">
+                  {overview ? "Showing last cached readings while retrying." : "Check NetLens backend or Tailscale connection."}
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={retrying}
+              onClick={handleRetry}
+              className="touch-target inline-flex w-full shrink-0 items-center justify-center gap-1.5 rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-200 transition-colors hover:bg-amber-500/20 disabled:opacity-50 sm:w-auto"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${retrying ? "animate-spin" : ""}`} />
+              {retrying ? "Retrying…" : "Retry now"}
+            </button>
+          </div>
+        )}
+        {page === "overview" && (
+          <OverviewView overview={overview} timeseries={timeseries} hours={hours} onHoursChange={setHours} />
+        )}
+        {page === "topology" && (
+          <TopologyView overview={overview} devices={devices} onNavigate={setPage} />
+        )}
+        {page === "optimize" && (
+          <OptimizeView latest={optLatest} history={optHistory} onRefresh={loadAll} />
+        )}
+        {page === "security" && <SecurityView security={security} audit={audit} devices={devices} onRefresh={loadAll} />}
+        {page === "incidents" && <IncidentsView incidents={incidents} />}
+        {page === "devices" && <DevicesView devices={devices} onRefresh={loadAll} />}
+        {page === "logs" && (
+          <LogsMcpView logs={logs} mcpInfo={mcpInfo} search={logSearch} onSearchChange={setLogSearch} />
+        )}
+      </main>
+
+      {/* Mobile Bottom Tab Bar (thumb-zone triage navigation) */}
+      <nav
+        aria-label="Primary mobile"
+        className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-zinc-800/90 bg-[#09090B]/95 px-1 pt-1.5 backdrop-blur md:hidden"
+      >
+        <div className="mx-auto grid max-w-lg grid-cols-7 gap-0.5">
+          {navItems.map((item) => {
+            const active = page === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-current={active ? "page" : undefined}
+                onClick={() => setPage(item.id)}
+                className={`relative flex min-h-[48px] min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-[10px] font-medium transition-colors ${
+                  active ? "bg-zinc-800/90 text-zinc-100" : "text-zinc-400 active:bg-zinc-900"
+                }`}
+              >
+                <span className="relative">
+                  {item.icon}
+                  {item.badge ? (
+                    <span className="absolute -right-2.5 -top-1.5 rounded-full bg-rose-500 px-1 font-mono-num text-[9px] font-semibold leading-tight text-white">
+                      {item.badge}
+                    </span>
+                  ) : null}
+                </span>
+                <span className="max-w-full truncate">{item.shortLabel}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+    </div>
+  );
+}
+export default App;

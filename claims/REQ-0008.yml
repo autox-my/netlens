@@ -1,0 +1,15 @@
+schema: req.claim/4
+claim_id: REQ-0008
+statement: "The Webhook Notifier shall enforce a 900 s dedupe cooldown per alert key and never raise unhandled exceptions."
+applicability: []
+relations: []
+rationale:
+  source: docs/adr/0001-unified-architecture.md
+  date: 2026-11-27
+  rejected_alternatives: []
+  assumptions: []
+pins:
+  value: "900"
+  unit: s
+tests:
+  - tests.test_security::test_webhook_notifier_dedupe_and_graceful_noop

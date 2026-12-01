@@ -1,0 +1,12 @@
+schema: req.claim/4
+claim_id: REQ-0007
+statement: "The Security Detector shall classify exposed critical ports against approved baselines with deterministic severity."
+applicability: []
+relations: []
+rationale:
+  source: docs/adr/0001-unified-architecture.md
+  date: 2026-11-27
+  rejected_alternatives: []
+  assumptions: []
+tests:
+  - tests.test_security::test_port_drift_classification_and_baseline

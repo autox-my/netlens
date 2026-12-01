@@ -1,0 +1,12 @@
+schema: req.claim/4
+claim_id: REQ-0003
+statement: "The Syslog Receiver shall reject packets greater than 2 KB or from non-allowlisted hosts."
+applicability: []
+relations: []
+rationale:
+  source: docs/adr/0001-unified-architecture.md
+  date: 2026-11-26
+  rejected_alternatives: []
+  assumptions: []
+tests:
+  - tests.test_syslog::test_allowlist_and_max_payload_enforcement

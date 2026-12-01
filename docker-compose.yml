@@ -1,0 +1,18 @@
+services:
+  netlens:
+    build: .
+    container_name: netlens
+    restart: unless-stopped
+    # Host networking is required for Layer-2 ARP discovery, SSDP/UPnP audit, ICMP probing, and UDP :514 syslog
+    network_mode: host
+    cap_add:
+      - NET_RAW
+      - NET_ADMIN
+      - NET_BIND_SERVICE
+    env_file:
+      - .env
+    volumes:
+      - netlens_data:/var/lib/netlens
+
+volumes:
+  netlens_data:

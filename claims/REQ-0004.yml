@@ -1,0 +1,12 @@
+schema: req.claim/4
+claim_id: REQ-0004
+statement: "The LAN Scanner shall record newly discovered MAC addresses with vendor metadata and mark unknown devices."
+applicability: []
+relations: []
+rationale:
+  source: docs/adr/0001-unified-architecture.md
+  date: 2026-11-26
+  rejected_alternatives: []
+  assumptions: []
+tests:
+  - tests.test_scanner::test_discovers_new_device_and_preserves_trust_state

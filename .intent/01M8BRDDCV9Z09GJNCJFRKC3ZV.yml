@@ -1,0 +1,51 @@
+schema: intentgate.lock/1
+id: 01M8BRDDCV9Z09GJNCJFRKC3ZV
+revision: 1
+base_ref: HEAD
+root_intent:
+  sha256: f17a0e24699f32cf1c0837e7304e9db5a9a25b88ee137f9a145d452dcedbdeba
+  source: plan-file
+  redactions: 0
+criteria:
+  - id: C1
+    text: Core backend implements hop prober, outage classifier, SQLite WAL repository, and FastAPI REST/SSE API with passing pytest tests
+    footprint:
+      - backend/netlens/**
+      - backend/tests/**
+      - backend/pyproject.toml
+      - claims/**
+      - aliases/**
+      - docs/**
+  - id: C2
+    text: Collectors implement allowlisted UDP syslog receiver, ARP/OUI LAN scanner, and AdGuard read-only poller
+    footprint:
+      - backend/netlens/collectors/**
+      - backend/tests/**
+  - id: C3
+    text: Read-only MCP endpoint implements deterministic JSON-RPC tools behind NETLENS_MCP_TOKEN without shell execution
+    footprint:
+      - backend/netlens/mcp/**
+      - backend/tests/**
+  - id: C4
+    text: Dark Precision React/Vite frontend builds cleanly against same-origin /api endpoints
+    footprint:
+      - frontend/**
+  - id: C5
+    text: Deployment assets configure systemd, Caddy, and HTTPS reverse proxy for a single-host LXC or Docker deployment
+    footprint:
+      - deploy/**
+      - .env.example
+      - .gitignore
+      - .req/**
+ratification:
+  ratifier: git:231933685+autox-my@users.noreply.github.com
+  ratified_at: "2026-11-26T11:03:54Z"
+  method: cli-confirm
+  review_duration_ms: 50257
+plan_review:
+  status: unavailable
+  omissions: 0
+  additions: 0
+  weakenings: 0
+amendments: []
+hash: sha256:ed02b2851e262e2d7a0aeeb2266e28a9aca05366c3ac22a96a117f2877d74ce4
