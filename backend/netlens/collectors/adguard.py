@@ -110,6 +110,7 @@ class AdGuardPoller:
                 info_resp = await client.get(f"{self.base_url}/control/dns_info", auth=self.auth)
                 if info_resp.status_code == 200:
                     self.upstream_mode = str(info_resp.json().get("upstream_mode") or "").strip().lower()
+                snap.upstream_mode = self.upstream_mode
         except Exception:
             pass
 

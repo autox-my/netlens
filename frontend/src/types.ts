@@ -35,6 +35,7 @@ export interface AdGuardSnapshot {
   blocked_24h: number;
   blocked_pct: number;
   avg_processing_ms: number;
+  upstream_mode?: string;
   updated_at: string | null;
 }
 

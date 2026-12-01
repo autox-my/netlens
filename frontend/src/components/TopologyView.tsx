@@ -341,15 +341,15 @@ export function TopologyView({ overview, devices, onNavigate }: Props) {
           <text x="679" y="322" textAnchor="middle" className="fill-emerald-400 font-mono-num text-[9.5px]">LAN Uplink</text>
 
           {/* BOTTOM CONTAINER: Dynamic Proxmox VE Fleet OR Discovered LAN Infrastructure */}
-          <path d="M26,368 H380 Q390,368 390,378 V392 H16 V378 Q16,368 26,368 Z" fill="#18181B" stroke="#27272A" />
+          <path d="M26,368 H430 Q440,368 440,378 V392 H16 V378 Q16,368 26,368 Z" fill="#18181B" stroke="#27272A" />
           <circle cx="30" cy="381" r="4" fill="#10B981" />
           <text x="42" y="385" className="fill-zinc-100 text-[11.5px] font-semibold">
             {pve?.available ? pve.node || "Proxmox VE" : "LAN Infrastructure & Services"}
-          </text>
-          <text x="150" y="385" className="fill-amber-400 font-mono-num text-[10px]">
-            {pve?.available
-              ? `· ${pve.detail}`
-              : `· ${serverDevices.length} server(s) discovered`}
+            <tspan dx="10" className="fill-amber-400 font-mono-num text-[10px] font-normal">
+              {pve?.available
+                ? `· ${pve.detail}`
+                : `· ${serverDevices.length} server(s) discovered`}
+            </tspan>
           </text>
           <rect x="16" y="392" width="1288" height="452" rx="12" fill="#111113" stroke="#27272A" strokeWidth="1.4" />
 

@@ -2,6 +2,8 @@
 
 Self-hosted homelab network forensics, performance optimization, security auditing, and read-only MCP diagnostics — designed for a single Debian LXC or Docker container.
 
+![NetLens Overview — Live Path Health, Parallel DNS Shield, and Latency History](docs/screenshots/overview.png)
+
 NetLens delivers **Visibility**, **Performance**, and **Security** for your home network:
 
 - **Visibility & Outage Forensics**
@@ -20,6 +22,18 @@ NetLens delivers **Visibility**, **Performance**, and **Security** for your home
 - **Read-Only MCP & Pluggable Task Routing**
   - Streamable HTTP `/mcp` server with 9 strictly read-only tools (`readOnlyHint: true`, zero shell execution, parameterized SQLite reads only).
   - Optional closed-loop task routing to **Mill**, **Forgejo Issues**, **GitHub Issues**, or any generic **Webhook** (`NETLENS_TASK_SINK_TYPE`).
+
+---
+
+## Screenshots
+
+| Live Network Topology | Network Optimization Suite |
+| :---: | :---: |
+| ![Live Network Topology](docs/screenshots/topology.png) | ![Network Optimization Suite](docs/screenshots/optimize.png) |
+
+| Security & Privacy Posture |
+| :---: |
+| ![Security & Privacy Posture](docs/screenshots/security.png) |
 
 ---
 

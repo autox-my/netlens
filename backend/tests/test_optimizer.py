@@ -87,7 +87,10 @@ async def test_bufferbloat_grading_recommendations_and_mcp(monkeypatch: pytest.M
     assert "Google DNS" in dns_rec.title
 
     recs_par = build_recommendations(bb, dns, mtu, adguard_upstream_mode="parallel")
-    assert any(r.id == "dns-upstream-optimized" and r.priority == "info" for r in recs_par)
+    par_rec = next((r for r in recs_par if r.id == "dns-upstream-optimized"), None)
+    assert par_rec is not None and par_rec.priority == "info"
+    assert "saving ~84 ms" in par_rec.title
+    assert "Google DNS" in par_rec.detail and "Quad9" in par_rec.detail
     assert not any(r.id == "dns-upstream-order" for r in recs_par)
 
     # Verify REST + persistence + read-only MCP

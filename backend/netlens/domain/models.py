@@ -170,6 +170,7 @@ class AdGuardSnapshot(BaseModel):
     blocked_24h: int = 0
     blocked_pct: float = 0.0
     avg_processing_ms: float = 0.0
+    upstream_mode: str = ""
     updated_at: Optional[datetime] = None
 
 

@@ -33,11 +33,29 @@ export function OverviewView({ overview, timeseries, hours, onHoursChange }: Pro
       ? `${overview.adguard.dns_probe_ms.toFixed(1)} ms`
       : "Unreachable";
 
+  const upstreamMode = overview.adguard.upstream_mode ?? "";
+  const parallelActive = upstreamMode === "parallel" || upstreamMode === "fastest_addr";
+
   const adguardSub = overview.adguard.available
-    ? `${overview.adguard.queries_24h.toLocaleString()} queries · ${overview.adguard.blocked_pct}% blocked`
+    ? `${overview.adguard.queries_24h.toLocaleString()} queries · ${overview.adguard.blocked_pct}% blocked${parallelActive ? ` · ${upstreamMode}` : ""}`
     : overview.adguard.dns_reachable
       ? "DNS :53 healthy · Add API creds for block stats"
       : "Port 53 not responding on DNS host";
+
+  const measuredWan = wanHops
+    .filter((h): h is HopSnapshot & { median_rtt_ms: number } => h.median_rtt_ms !== null && h.loss_pct < 100)
+    .sort((a, b) => a.median_rtt_ms - b.median_rtt_ms);
+  const fastestWan = measuredWan[0];
+  const slowestWan = measuredWan[measuredWan.length - 1];
+  const dnsShieldGainMs =
+    parallelActive &&
+    fastestWan &&
+    slowestWan &&
+    slowestWan.hop_id !== fastestWan.hop_id &&
+    slowestWan.median_rtt_ms >= 25 &&
+    slowestWan.median_rtt_ms >= fastestWan.median_rtt_ms * 2.5
+      ? slowestWan.median_rtt_ms - fastestWan.median_rtt_ms
+      : null;
 
   return (
     <div className="space-y-6">
@@ -114,6 +132,25 @@ export function OverviewView({ overview, timeseries, hours, onHoursChange }: Pro
             ))}
           </div>
         </div>
+
+        {dnsShieldGainMs !== null && fastestWan && slowestWan && (
+          <div className="mt-3.5 flex flex-col gap-1.5 rounded-lg border border-emerald-500/25 bg-emerald-500/[0.06] px-3.5 py-2.5 text-xs text-emerald-200 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-2 sm:items-center">
+              <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400 sm:mt-0" />
+              <span>
+                <span className="font-medium text-emerald-300">Parallel DNS Shield active:</span>{" "}
+                AdGuard Home (<span className="font-mono-num">{upstreamMode}</span>) wins via{" "}
+                <span className="font-medium text-zinc-100">{fastestWan.label}</span> (
+                <span className="font-mono-num">{fastestWan.median_rtt_ms.toFixed(1)} ms</span>) instead of stalling on{" "}
+                <span className="font-medium text-zinc-100">{slowestWan.label}</span> (
+                <span className="font-mono-num">{slowestWan.median_rtt_ms.toFixed(1)} ms</span>).
+              </span>
+            </div>
+            <span className="pl-5 font-mono-num text-[11px] font-medium text-emerald-300 sm:shrink-0 sm:pl-0">
+              ~{dnsShieldGainMs.toFixed(1)} ms saved
+            </span>
+          </div>
+        )}
       </section>
 
       <LatencyChart data={timeseries} hours={hours} onHoursChange={onHoursChange} />

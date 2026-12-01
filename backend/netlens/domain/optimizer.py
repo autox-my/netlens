@@ -331,13 +331,14 @@ def build_recommendations(
         fastest, slowest = ranked[0], ranked[-1]
         if slowest.median_ms and fastest.median_ms and slowest.median_ms > fastest.median_ms * 2.5 and slowest.median_ms > 25.0:
             if adguard_upstream_mode in {"parallel", "fastest_addr"}:
+                saved_ms = max(0.0, slowest.median_ms - fastest.median_ms)
                 recs.append(
                     OptimizationRecommendation(
                         id="dns-upstream-optimized",
                         priority="info",
                         category="DNS",
-                        title=f"DNS upstreams optimized (AdGuard {adguard_upstream_mode} mode active)",
-                        detail=f"{fastest.label} ({fastest.median_ms:.1f} ms) automatically beats {slowest.label} ({slowest.median_ms:.1f} ms) in {adguard_upstream_mode} mode.",
+                        title=f"Parallel DNS shield saving ~{saved_ms:.0f} ms ({adguard_upstream_mode} mode)",
+                        detail=f"AdGuard Home ({adguard_upstream_mode}) resolves via {fastest.label} ({fastest.median_ms:.1f} ms) instead of stalling on {slowest.label} ({slowest.median_ms:.1f} ms).",
                         action="No further DNS upstream tuning needed.",
                     )
                 )
