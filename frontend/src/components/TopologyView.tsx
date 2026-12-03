@@ -154,6 +154,45 @@ export function TopologyView({ overview, devices, onNavigate }: Props) {
         </div>
       </div>
 
+      {selected && (
+        <div
+          role="region"
+          aria-live="polite"
+          aria-label="Selected node details"
+          className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-emerald-500/35 bg-[#111113] p-4"
+        >
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-medium text-zinc-100">{selected.title}</span>
+              <span className="font-mono-num text-xs text-zinc-400">{selected.subtitle}</span>
+            </div>
+            <div className="flex flex-wrap gap-x-5 gap-y-1 font-mono-num text-xs text-zinc-300">
+              {selected.lines.map((line) => (
+                <span key={line}>{line}</span>
+              ))}
+            </div>
+          </div>
+          <div className="flex w-full items-center gap-2 sm:w-auto">
+            {selected.action && (
+              <button
+                type="button"
+                onClick={() => onNavigate(selected.action!.page)}
+                className="touch-target flex-1 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-100 hover:bg-zinc-800 sm:flex-none sm:py-1.5"
+              >
+                {selected.action.label}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setSelected(null)}
+              className="touch-target rounded-lg px-3 py-2 text-xs text-zinc-400 hover:text-zinc-200 sm:px-2.5 sm:py-1.5"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="overflow-x-auto rounded-xl border border-zinc-800/80 bg-[#09090B] p-3 sm:p-4">
         <div className="mb-2 flex items-center justify-between font-mono-num text-[10px] uppercase tracking-wider text-zinc-500 lg:hidden">
           <span>Swipe horizontally to pan topology</span>
@@ -178,15 +217,11 @@ export function TopologyView({ overview, devices, onNavigate }: Props) {
             ))}
 
             <text x="16" y="220" className="fill-zinc-400 text-[11px] font-semibold">LINK LEGEND</text>
-            <rect x="16" y="230" width="224" height="122" rx="10" fill="#111113" stroke="#27272A" />
+            <rect x="16" y="230" width="224" height="72" rx="10" fill="#111113" stroke="#27272A" />
             <line x1="30" y1="254" x2="66" y2="254" stroke="#10B981" strokeWidth="4" />
             <text x="76" y="258" className="fill-zinc-300 font-mono-num text-[10px]">Wired LAN Uplink</text>
             <line x1="30" y1="280" x2="66" y2="280" stroke="#38BDF8" strokeWidth="2.8" />
             <text x="76" y="284" className="fill-zinc-300 font-mono-num text-[10px]">WAN / Wi-Fi Link</text>
-            <line x1="30" y1="306" x2="66" y2="306" stroke="#A78BFA" strokeWidth="2" strokeDasharray="5 4" />
-            <text x="76" y="310" className="fill-zinc-300 font-mono-num text-[10px]">Overlay / VPN</text>
-            <line x1="30" y1="332" x2="66" y2="332" stroke="#F59E0B" strokeWidth="2" strokeDasharray="3 3" />
-            <text x="76" y="336" className="fill-zinc-300 font-mono-num text-[10px]">UDP :514 Syslog</text>
           </g>
 
           {/* TOP ROW: Internet / ISP Gateway + WAN Targets */}
@@ -206,8 +241,10 @@ export function TopologyView({ overview, devices, onNavigate }: Props) {
             </text>
           </g>
 
-          {/* Orthogonal branch Internet -> WAN Targets */}
+          {/* Orthogonal branch Internet -> all WAN Targets */}
           <path d="M580,49 H640" fill="none" stroke="#38BDF8" strokeWidth="2" strokeDasharray="4 4" />
+          {wanHops.length > 1 && <path d="M850,49 H864" fill="none" stroke="#38BDF8" strokeWidth="2" strokeDasharray="4 4" />}
+          {wanHops.length > 2 && <path d="M1074,49 H1088" fill="none" stroke="#38BDF8" strokeWidth="2" strokeDasharray="4 4" />}
           {wanHops.slice(0, 3).map((hop, i) => {
             const x = 640 + i * 224;
             const col = STATUS_STROKE[hop.status] ?? "#52525B";
@@ -255,30 +292,23 @@ export function TopologyView({ overview, devices, onNavigate }: Props) {
             <text x="288" y="210" className="fill-zinc-400 font-mono-num text-[10px]">{routerDev?.vendor || "Default Gateway"} · Loss {(routerHop?.loss_pct ?? 0).toFixed(1)}%</text>
             <text x="288" y="230" className="fill-amber-300 font-mono-num text-[10px]">Syslog {(overview?.syslog_count_24h ?? 0).toLocaleString()} events (24h · UDP :514)</text>
 
-            {/* Physical Port Block */}
+            {/* Live Gateway Telemetry Block (honest measured metrics only) */}
             <rect x="540" y="182" width="248" height="64" rx="7" fill="#09090B" stroke="#27272A" />
-            {[
-              { label: "WAN", col: "#38BDF8" },
-              { label: "LAN1", col: "#10B981" },
-              { label: "LAN2", col: null },
-              { label: "LAN3", col: null },
-              { label: "LAN4", col: null },
-            ].map((p, idx) => {
-              const px = 556 + idx * 46;
-              return (
-                <g key={p.label}>
-                  <text x={px + 13} y="198" textAnchor="middle" className="fill-zinc-400 font-mono-num text-[8.5px]">{p.label}</text>
-                  <rect x={px} y="203" width="26" height="24" rx="3" fill="#18181B" stroke={p.col ?? "#3F3F46"} strokeWidth="1.2" />
-                  <rect x={px + 6} y="207" width="14" height="10" rx="1.5" fill="#09090B" stroke="#27272A" />
-                  <rect x={px + 4} y="221" width="18" height="3.5" rx="1.5" fill={p.col ?? "#27272A"} />
-                </g>
-              );
-            })}
+            <text x="556" y="200" className="fill-zinc-500 font-mono-num text-[9px]">JITTER</text>
+            <text x="556" y="218" className="fill-zinc-100 font-mono-num text-[12px] font-semibold">{fmtMs(routerHop?.jitter_ms)}</text>
+            <text x="556" y="234" className="fill-zinc-500 font-mono-num text-[9px]">1s probe</text>
+            <line x1="636" y1="192" x2="636" y2="236" stroke="#27272A" strokeWidth="1" />
+            <text x="650" y="200" className="fill-zinc-500 font-mono-num text-[9px]">24H UPTIME</text>
+            <text x="650" y="218" className="fill-emerald-400 font-mono-num text-[12px] font-semibold">{(overview?.uptime_pct_24h ?? 100).toFixed(2)}%</text>
+            <text x="650" y="234" className="fill-zinc-500 font-mono-num text-[9px]">
+              {routerDev?.open_ports?.length ? `${routerDev.open_ports.length} open port(s)` : "Gateway clean"}
+            </text>
           </g>
 
           {/* Orthogonal Bus: Router -> LAN & Wi-Fi Clients */}
           <path d="M810,214 H862 V146 H890" fill="none" stroke="#38BDF8" strokeWidth="2.5" />
-          <text x="820" y="206" className="fill-sky-400 font-mono-num text-[9.5px]">LAN / Wi-Fi</text>
+          <rect x="814" y="222" width="72" height="18" rx="4" fill="#09090B" stroke="#27272A" />
+          <text x="850" y="234" textAnchor="middle" className="fill-sky-400 font-mono-num text-[9px]">LAN / Wi-Fi</text>
 
           {/* Discovered Clients Panel */}
           <g>
@@ -286,7 +316,7 @@ export function TopologyView({ overview, devices, onNavigate }: Props) {
             <text x="902" y="111" className="fill-zinc-100 text-[11px] font-semibold">LAN &amp; Wi-Fi Clients</text>
             <text x="1030" y="111" className="fill-sky-400 font-mono-num text-[10px]">· {clientDevices.filter((d) => d.is_online).length}/{clientDevices.length} online</text>
             <rect x="890" y="118" width="414" height="234" rx="10" fill="#111113" stroke="#27272A" />
-            {clientDevices.slice(0, 6).map((d, i) => {
+            {clientDevices.slice(0, clientDevices.length > 6 ? 5 : 6).map((d, i) => {
               const col = i % 2;
               const row = Math.floor(i / 2);
               const cx = 904 + col * 198;
@@ -333,6 +363,24 @@ export function TopologyView({ overview, devices, onNavigate }: Props) {
                 </g>
               );
             })}
+            {clientDevices.length > 6 && (
+              <g
+                tabIndex={0}
+                role="button"
+                aria-label={`View ${clientDevices.length - 5} more clients in Devices`}
+                className="cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-emerald-400"
+                onClick={() => onNavigate("devices")}
+                onKeyDown={handleKeyActivate(() => onNavigate("devices"))}
+              >
+                <rect x="1102" y="272" width="188" height="60" rx="8" fill="#18181B" stroke="#3F3F46" strokeDasharray="4 3" />
+                <text x="1196" y="298" textAnchor="middle" className="fill-sky-400 font-mono-num text-[11px] font-medium">
+                  +{clientDevices.length - 5} more clients
+                </text>
+                <text x="1196" y="315" textAnchor="middle" className="fill-zinc-400 text-[9.5px]">
+                  Open Devices →
+                </text>
+              </g>
+            )}
           </g>
 
           {/* Orthogonal Uplink: Router LAN1 -> Host / Infrastructure */}
@@ -381,7 +429,7 @@ export function TopologyView({ overview, devices, onNavigate }: Props) {
                   <rect x={gx} y="408" width="246" height="420" rx="9" fill="#0B0B0D" stroke="#27272A" />
                   <text x={gx + 12} y="428" className="font-mono-num text-[10px] font-semibold" fill={col.accent}>{col.name}</text>
                   <text x={gx + 234} y="428" textAnchor="end" className="fill-zinc-600 font-mono-num text-[9.5px]">{col.items.length}</text>
-                  {col.items.slice(0, 6).map((guest, cIdx) => {
+                  {col.items.slice(0, col.items.length > 6 ? 5 : 6).map((guest, cIdx) => {
                     const cy = 440 + cIdx * 62;
                     const dev = deviceByName.get(guest.name.toLowerCase());
                     const online = guest.status === "running";
@@ -429,6 +477,24 @@ export function TopologyView({ overview, devices, onNavigate }: Props) {
                       </g>
                     );
                   })}
+                  {col.items.length > 6 && (
+                    <g
+                      tabIndex={0}
+                      role="button"
+                      aria-label={`View ${col.items.length - 5} more ${col.name} guests in Devices`}
+                      className="cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-emerald-400"
+                      onClick={() => onNavigate("devices")}
+                      onKeyDown={handleKeyActivate(() => onNavigate("devices"))}
+                    >
+                      <rect x={gx + 10} y={440 + 5 * 62} width="226" height="52" rx="7" fill="#18181B" stroke="#3F3F46" strokeDasharray="4 3" />
+                      <text x={gx + 123} y={440 + 5 * 62 + 23} textAnchor="middle" className="fill-sky-400 font-mono-num text-[10.5px] font-medium">
+                        +{col.items.length - 5} more in {col.name}
+                      </text>
+                      <text x={gx + 123} y={440 + 5 * 62 + 39} textAnchor="middle" className="fill-zinc-400 text-[9.5px]">
+                        Open Devices →
+                      </text>
+                    </g>
+                  )}
                 </g>
               );
             })
@@ -438,7 +504,7 @@ export function TopologyView({ overview, devices, onNavigate }: Props) {
               <text x="282" y="432" className="font-mono-num text-[10px] font-semibold fill-emerald-400">
                 DISCOVERED SERVERS &amp; SERVICES ({serverDevices.length})
               </text>
-              {serverDevices.slice(0, 16).map((d, idx) => {
+              {serverDevices.slice(0, serverDevices.length > 16 ? 15 : 16).map((d, idx) => {
                 const col = idx % 4;
                 const row = Math.floor(idx / 4);
                 const sx = 280 + col * 250;
@@ -487,44 +553,28 @@ export function TopologyView({ overview, devices, onNavigate }: Props) {
                   </g>
                 );
               })}
+              {serverDevices.length > 16 && (
+                <g
+                  tabIndex={0}
+                  role="button"
+                  aria-label={`View ${serverDevices.length - 15} more servers in Devices`}
+                  className="cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-emerald-400"
+                  onClick={() => onNavigate("devices")}
+                  onKeyDown={handleKeyActivate(() => onNavigate("devices"))}
+                >
+                  <rect x={280 + 3 * 250} y={448 + 3 * 90} width="236" height="74" rx="8" fill="#18181B" stroke="#3F3F46" strokeDasharray="4 3" />
+                  <text x={280 + 3 * 250 + 118} y={448 + 3 * 90 + 33} textAnchor="middle" className="fill-sky-400 font-mono-num text-[11px] font-medium">
+                    +{serverDevices.length - 15} more servers
+                  </text>
+                  <text x={280 + 3 * 250 + 118} y={448 + 3 * 90 + 50} textAnchor="middle" className="fill-zinc-400 text-[9.5px]">
+                    Open Devices →
+                  </text>
+                </g>
+              )}
             </g>
           )}
         </svg>
       </div>
-
-      {selected && (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-zinc-700/80 bg-[#111113] p-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-zinc-100">{selected.title}</span>
-              <span className="font-mono-num text-xs text-zinc-400">{selected.subtitle}</span>
-            </div>
-            <div className="flex flex-wrap gap-x-5 gap-y-1 font-mono-num text-xs text-zinc-300">
-              {selected.lines.map((line) => (
-                <span key={line}>{line}</span>
-              ))}
-            </div>
-          </div>
-          <div className="flex w-full items-center gap-2 sm:w-auto">
-            {selected.action && (
-              <button
-                type="button"
-                onClick={() => onNavigate(selected.action!.page)}
-                className="touch-target flex-1 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-100 hover:bg-zinc-800 sm:flex-none sm:py-1.5"
-              >
-                {selected.action.label}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setSelected(null)}
-              className="touch-target rounded-lg px-3 py-2 text-xs text-zinc-400 hover:text-zinc-200 sm:px-2.5 sm:py-1.5"
-            >
-              Close
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
