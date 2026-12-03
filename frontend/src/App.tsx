@@ -197,6 +197,7 @@ export function App() {
             type="password"
             value={loginToken}
             onChange={(e) => setLoginToken(e.target.value)}
+            aria-label="NetLens API token"
             placeholder="NETLENS_API_TOKEN"
             autoFocus
             className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 font-mono-num text-xs text-zinc-100 placeholder-zinc-600 focus:border-emerald-500/50 focus:outline-none"

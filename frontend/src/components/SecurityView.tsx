@@ -30,7 +30,8 @@ interface Props {
 export function SecurityView({ security, audit, devices, onRefresh }: Props) {
   const [filter, setFilter] = useState<"open" | "all">("open");
   const [copiedAudit, setCopiedAudit] = useState(false);
-  const [maskPii, setMaskPii] = useState(false);
+  const [maskPii, setMaskPii] = useState(true);
+  const [showPassingChecks, setShowPassingChecks] = useState(false);
   const [taskStatus, setTaskStatus] = useState<TaskStatusResponse | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -58,7 +59,6 @@ export function SecurityView({ security, audit, devices, onRefresh }: Props) {
     }
   };
 
-  const visibleAlerts = security.alerts.filter((a) => (filter === "open" ? a.status === "open" : true));
   const driftedDevices = devices
     .filter((d) => d.is_online && d.trusted)
     .map((d) => ({
@@ -66,6 +66,14 @@ export function SecurityView({ security, audit, devices, onRefresh }: Props) {
       extra: (d.open_ports ?? []).filter((p) => !(d.approved_ports ?? []).includes(p)),
     }))
     .filter((x) => x.extra.length > 0);
+  const driftedMacs = new Set(driftedDevices.map((x) => x.device.mac.toLowerCase()));
+  const visibleAlerts = security.alerts.filter((a) => {
+    if (filter === "open" && a.status !== "open") return false;
+    if (a.status === "open" && a.category === "port_drift" && driftedMacs.has(a.entity.toLowerCase())) {
+      return false;
+    }
+    return true;
+  });
 
   const handleAck = async (id: number | null) => {
     if (id === null) return;
@@ -216,8 +224,15 @@ export function SecurityView({ security, audit, devices, onRefresh }: Props) {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:grid-cols-3">
-            {audit.checks.map((c) => {
+          {(() => {
+            const actionableChecks = audit.checks.filter((c) => c.status !== "pass");
+            const passingChecks = audit.checks.filter((c) => c.status === "pass");
+            const displayedChecks =
+              showPassingChecks || actionableChecks.length === 0 ? audit.checks : actionableChecks;
+            return (
+              <>
+                <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:grid-cols-3">
+                  {displayedChecks.map((c) => {
               const dispatchedItem = taskStatus?.dispatched.find(
                 (t) => t.dedupe_key === `security_audit:${c.id}` && t.status !== "resolved",
               );
@@ -261,8 +276,25 @@ export function SecurityView({ security, audit, devices, onRefresh }: Props) {
                   )}
                 </div>
               );
-            })}
-          </div>
+                  })}
+                </div>
+                {actionableChecks.length > 0 && passingChecks.length > 0 && (
+                  <div className="mt-3 flex justify-end">
+                    <button
+                      type="button"
+                      aria-expanded={showPassingChecks}
+                      onClick={() => setShowPassingChecks((v) => !v)}
+                      className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-zinc-400 transition-colors hover:border-zinc-700 hover:text-zinc-200"
+                    >
+                      {showPassingChecks
+                        ? `Hide ${passingChecks.length} passing check(s)`
+                        : `Show ${passingChecks.length} passing check(s)`}
+                    </button>
+                  </div>
+                )}
+              </>
+            );
+          })()}
         </section>
       )}
 
@@ -375,7 +407,7 @@ export function SecurityView({ security, audit, devices, onRefresh }: Props) {
                           onClick={() => handleApprovePorts(a.entity)}
                           className="touch-target flex-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-50 sm:flex-none sm:px-2.5 sm:py-1"
                         >
-                          {busyKey === `ports-${a.entity}` ? "Approving…" : "Approve Ports"}
+                          {busyKey === `approve-${a.entity}` ? "Approving…" : "Approve Ports"}
                         </button>
                       )}
                       {a.category === "rogue_device" && (

@@ -65,6 +65,7 @@ export function LogsMcpView({ logs, mcpInfo, search, onSearchChange }: Props) {
               type="search"
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
+              aria-label="Filter router syslog entries"
               placeholder="Filter OMCI, TR069, reboot…"
               className="min-h-[40px] w-full rounded-lg border border-zinc-800 bg-zinc-950 py-1.5 pl-8 pr-3 text-base text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-600 focus:outline-none focus-visible:border-emerald-400/70 focus-visible:ring-1 focus-visible:ring-emerald-400/50 sm:min-h-0 sm:text-xs"
             />
@@ -97,7 +98,7 @@ export function LogsMcpView({ logs, mcpInfo, search, onSearchChange }: Props) {
                   className="flex flex-col gap-0.5 border-b border-zinc-900 pb-2 leading-relaxed last:border-b-0 last:pb-0 sm:flex-row sm:gap-2.5 sm:border-b-0 sm:pb-0"
                 >
                   <div className="flex items-center gap-2 sm:contents">
-                    <span className="shrink-0 text-zinc-600">
+                    <span className="shrink-0 text-zinc-400">
                       {new Date(entry.ts).toLocaleTimeString()}
                     </span>
                     <span className={`shrink-0 uppercase sm:w-16 ${SEV_COLOR[entry.severity] ?? "text-zinc-400"}`}>

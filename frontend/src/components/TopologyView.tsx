@@ -41,6 +41,15 @@ export function TopologyView({ overview, devices, onNavigate }: Props) {
     void api.proxmoxInventory().then(setPve).catch(() => {});
   }, []);
 
+  useEffect(() => {
+    if (!selected) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelected(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selected]);
+
   const routerHop = overview?.hops.find((h) => h.role === "router");
   const ispHop = overview?.hops.find((h) => h.role === "isp");
   const wanHops = overview?.hops.filter((h) => h.role === "wan") ?? [];
@@ -198,7 +207,7 @@ export function TopologyView({ overview, devices, onNavigate }: Props) {
           <span>Swipe horizontally to pan topology</span>
           <span>Tap any node</span>
         </div>
-        <svg ref={svgRef} viewBox="0 0 1320 860" className="min-w-[980px] w-full" role="img" aria-label="Live homelab network topology">
+        <svg ref={svgRef} viewBox="0 0 1320 860" className="min-w-[980px] w-full" role="group" aria-label="Live homelab network topology">
           {/* LEFT SIDEBAR: Networks & Legend */}
           <g>
             <text x="16" y="24" className="fill-zinc-400 text-[11px] font-semibold">NETWORKS</text>

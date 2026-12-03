@@ -122,6 +122,7 @@ export function DevicesView({ devices, onRefresh }: Props) {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            aria-label="Filter devices by IP, MAC, vendor, or name"
             placeholder="Filter by IP, MAC, vendor, name…"
             className="min-h-[40px] w-full rounded-lg border border-zinc-800 bg-zinc-950 py-1.5 pl-9 pr-3 text-base text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-600 focus:outline-none focus-visible:border-emerald-400/70 focus-visible:ring-1 focus-visible:ring-emerald-400/50 sm:min-h-0 sm:text-xs"
           />
@@ -172,7 +173,9 @@ export function DevicesView({ devices, onRefresh }: Props) {
                   <span
                     className={`h-2 w-2 shrink-0 rounded-full ${d.is_online ? "bg-emerald-400" : "bg-zinc-600"}`}
                     title={d.is_online ? "Online" : "Offline"}
+                    aria-hidden="true"
                   />
+                  <span className="sr-only">{d.is_online ? "Online" : "Offline"}</span>
                   {editingMac === d.mac ? (
                     <div className="flex items-center gap-1.5">
                       <input
@@ -320,7 +323,9 @@ export function DevicesView({ devices, onRefresh }: Props) {
                       d.is_online ? "bg-emerald-400" : "bg-zinc-600"
                     }`}
                     title={d.is_online ? "Online" : "Offline"}
+                    aria-hidden="true"
                   />
+                  <span className="sr-only">{d.is_online ? "Online" : "Offline"}</span>
                 </td>
                 <td className="px-4 py-3 text-zinc-100">
                   {editingMac === d.mac ? (
@@ -432,8 +437,9 @@ export function DevicesView({ devices, onRefresh }: Props) {
                 <td className="px-4 py-3 text-right">
                   <button
                     type="button"
+                    disabled={busyMac === d.mac}
                     onClick={() => toggleTrust(d)}
-                    className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                    className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors disabled:opacity-50 ${
                       d.trusted
                         ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
                         : "border-amber-500/30 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20"
