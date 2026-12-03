@@ -93,6 +93,8 @@ All settings follow Twelve-Factor conventions via `NETLENS_*` environment variab
 | `NETLENS_SYSLOG_PORT` | `514` | UDP port for router remote syslog (`NETLENS_SYSLOG_ALLOWLIST` restricts senders) |
 | `NETLENS_ADGUARD_URL` | *(empty)* | Optional AdGuard Home URL for DNS stats, threat correlation & `parallel` mode detection |
 | `NETLENS_MCP_TOKEN` | *(empty)* | Bearer token enabling the read-only `/mcp` endpoint |
+| `NETLENS_API_TOKEN` | *(empty)* | Optional Bearer/session auth token protecting `/api/*` (empty = open LAN mode) |
+| `NETLENS_TAILSCALE_AUTH` / `_USERS` | `false` / *(empty)* | Trust `Tailscale-User-Login` on loopback (`tailscale serve`) for zero-login Tailnet browser access (empty `_USERS` = any Tailnet user) |
 | `NETLENS_PVE_URL` / `_TOKEN_ID` / `_TOKEN_SECRET` | *(empty)* | Optional Proxmox VE `PVEAuditor` read-only API token for live guest topology sync |
 | `NETLENS_WIFI_INTERFACE` / `_SCAN_URL` | *(empty)* | Optional local Wi-Fi interface or remote on-demand scan helper URL |
 | `NETLENS_TASK_SINK_TYPE` / `_URL` / `_TOKEN` | *(empty)* | Optional action dispatcher (`mill`, `forgejo_issue`, `github_issue`, or `webhook`) |

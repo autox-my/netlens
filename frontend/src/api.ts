@@ -23,7 +23,25 @@ async function getJson<T>(url: string): Promise<T> {
   return (await res.json()) as T;
 }
 
+export interface AuthSession {
+  auth_required: boolean;
+  authenticated: boolean;
+  method: string;
+  user: string;
+  tailscale_auth: boolean;
+}
+
 export const api = {
+  authSession: () => getJson<AuthSession>("/api/auth/session"),
+  authLogin: async (token: string) => {
+    const res = await fetch("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token }),
+    });
+    if (!res.ok) throw new Error("Invalid API token");
+    return (await res.json()) as { authenticated: boolean; method: string };
+  },
   overview: () => getJson<OverviewResponse>("/api/overview"),
   timeseries: (hours = 24) => getJson<TimeseriesResponse>(`/api/timeseries?hours=${hours}`),
   incidents: (limit = 50) => getJson<Incident[]>(`/api/incidents?limit=${limit}`),

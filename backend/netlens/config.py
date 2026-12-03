@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     adguard_interval_sec: float = Field(default=15.0, ge=5.0, le=300.0)
 
     mcp_token: str = ""
+    api_token: str = ""
+    tailscale_auth: bool = False
+    tailscale_users: str = ""
     enable_collectors: bool = True
 
     security_scan_interval_sec: float = Field(default=900.0, ge=30.0, le=86400.0)
@@ -70,6 +73,10 @@ class Settings(BaseSettings):
     def parsed_syslog_allowlist(self) -> set[str]:
         """Return allowed syslog source IPs."""
         return {ip.strip() for ip in self.syslog_allowlist.split(",") if ip.strip()}
+
+    def parsed_tailscale_users(self) -> set[str]:
+        """Return lowercased Tailscale login allowlist (empty = any Tailnet user)."""
+        return {u.strip().lower() for u in self.tailscale_users.split(",") if u.strip()}
 
     def default_hops(self) -> list[tuple[str, str, str, int]]:
         """Return ordered (role, label, host, order_idx) tuples."""

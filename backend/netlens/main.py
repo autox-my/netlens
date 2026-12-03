@@ -13,6 +13,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from netlens.api.routes import build_api_router
+from netlens.auth import build_auth_router, install_auth_middleware
 from netlens.collectors.adguard import AdGuardPoller
 from netlens.collectors.prober import HopProberWorker
 from netlens.collectors.scanner import LanScannerWorker
@@ -128,6 +129,8 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
             await repo.close()
 
     app = FastAPI(title="NetLens", version="0.1.0", lifespan=lifespan)
+    install_auth_middleware(app, cfg)
+    app.include_router(build_auth_router(cfg))
     app.include_router(build_api_router())
     app.include_router(build_mcp_router())
 
