@@ -371,27 +371,30 @@ export function SecurityView({ security, audit, devices, onRefresh }: Props) {
                       {a.category === "port_drift" && (
                         <button
                           type="button"
+                          disabled={busyKey !== null}
                           onClick={() => handleApprovePorts(a.entity)}
-                          className="touch-target flex-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-300 hover:bg-emerald-500/20 sm:flex-none sm:px-2.5 sm:py-1"
+                          className="touch-target flex-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-50 sm:flex-none sm:px-2.5 sm:py-1"
                         >
-                          Approve Ports
+                          {busyKey === `ports-${a.entity}` ? "Approving…" : "Approve Ports"}
                         </button>
                       )}
                       {a.category === "rogue_device" && (
                         <button
                           type="button"
+                          disabled={busyKey !== null}
                           onClick={() => handleTrust(a.entity)}
-                          className="touch-target flex-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-300 hover:bg-emerald-500/20 sm:flex-none sm:px-2.5 sm:py-1"
+                          className="touch-target flex-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-50 sm:flex-none sm:px-2.5 sm:py-1"
                         >
-                          Trust Device
+                          {busyKey === `trust-${a.entity}` ? "Trusting…" : "Trust Device"}
                         </button>
                       )}
                       <button
                         type="button"
+                        disabled={busyKey !== null}
                         onClick={() => handleAck(a.id)}
-                        className="touch-target flex-1 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs text-zinc-300 hover:bg-zinc-800 sm:flex-none sm:px-2.5 sm:py-1"
+                        className="touch-target flex-1 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs text-zinc-300 hover:bg-zinc-800 disabled:opacity-50 sm:flex-none sm:px-2.5 sm:py-1"
                       >
-                        Ack
+                        {busyKey === `ack-${a.id}` ? "Acking…" : "Ack"}
                       </button>
                     </div>
                   )}

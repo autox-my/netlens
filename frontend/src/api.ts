@@ -45,8 +45,8 @@ export const api = {
   overview: () => getJson<OverviewResponse>("/api/overview"),
   timeseries: (hours = 24) => getJson<TimeseriesResponse>(`/api/timeseries?hours=${hours}`),
   incidents: (limit = 50) => getJson<Incident[]>(`/api/incidents?limit=${limit}`),
-  dossier: async () => {
-    const res = await fetch("/api/dossier");
+  dossier: async (mask = false) => {
+    const res = await fetch(`/api/dossier?mask=${mask ? "true" : "false"}`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return res.text();
   },

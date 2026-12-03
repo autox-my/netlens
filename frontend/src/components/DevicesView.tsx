@@ -24,12 +24,13 @@ export function DevicesView({ devices, onRefresh }: Props) {
   const [draftName, setDraftName] = useState("");
   const [busyMac, setBusyMac] = useState<string | null>(null);
   const [copiedMd, setCopiedMd] = useState(false);
+  const [maskPii, setMaskPii] = useState(true);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const handleCopyMarkdown = async () => {
     setActionError(null);
     try {
-      const md = await api.devicesMarkdown(false);
+      const md = await api.devicesMarkdown(maskPii);
       await navigator.clipboard.writeText(md);
       setCopiedMd(true);
       setTimeout(() => setCopiedMd(false), 2000);
@@ -140,6 +141,15 @@ export function DevicesView({ devices, onRefresh }: Props) {
               </button>
             ))}
           </div>
+          <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-zinc-400 select-none">
+            <input
+              type="checkbox"
+              checked={maskPii}
+              onChange={(e) => setMaskPii(e.target.checked)}
+              className="h-3.5 w-3.5 rounded border-zinc-700 bg-zinc-950 text-emerald-500 focus:ring-emerald-500/40"
+            />
+            <span>Mask PII</span>
+          </label>
           <button
             type="button"
             onClick={handleCopyMarkdown}

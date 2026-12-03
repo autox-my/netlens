@@ -22,8 +22,31 @@ import type {
 
 type Page = "overview" | "topology" | "optimize" | "security" | "incidents" | "devices" | "logs";
 
+const VALID_PAGES: readonly Page[] = ["overview", "topology", "optimize", "security", "incidents", "devices", "logs"];
+
+function pageFromHash(): Page {
+  const raw = window.location.hash.replace(/^#/, "").trim().toLowerCase();
+  return (VALID_PAGES as readonly string[]).includes(raw) ? (raw as Page) : "overview";
+}
+
 export function App() {
-  const [page, setPage] = useState<Page>("overview");
+  const [page, setPageState] = useState<Page>(() => pageFromHash());
+  const setPage = useCallback((next: Page) => {
+    setPageState(next);
+    if (window.location.hash !== `#${next}`) {
+      window.history.pushState(null, "", `#${next}`);
+    }
+  }, []);
+
+  useEffect(() => {
+    const onHash = () => setPageState(pageFromHash());
+    window.addEventListener("hashchange", onHash);
+    window.addEventListener("popstate", onHash);
+    return () => {
+      window.removeEventListener("hashchange", onHash);
+      window.removeEventListener("popstate", onHash);
+    };
+  }, []);
   const [hours, setHours] = useState(24);
   const [overview, setOverview] = useState<OverviewResponse | null>(null);
   const [timeseries, setTimeseries] = useState<TimeseriesResponse | null>(null);
@@ -67,12 +90,11 @@ export function App() {
 
   const loadAll = useCallback(async () => {
     try {
-      const [ov, ts, inc, dev, lg, mi, sec, aud, oLat, oHist] = await Promise.all([
+      const [ov, ts, inc, dev, mi, sec, aud, oLat, oHist] = await Promise.all([
         api.overview(),
         api.timeseries(hours),
         api.incidents(50),
         api.devices(),
-        api.syslog({ q: logSearch || undefined, limit: 150 }),
         api.mcpInfo(),
         api.securityOverview(),
         api.securityAudit(),
@@ -83,7 +105,6 @@ export function App() {
       setTimeseries(ts);
       setIncidents(inc);
       setDevices(dev);
-      setLogs(lg);
       setMcpInfo(mi);
       setSecurity(sec);
       setAudit(aud);
@@ -94,7 +115,24 @@ export function App() {
       // Keep last known telemetry visible while surfacing stale/offline state
       setSyncError(err instanceof Error ? err.message : "Unable to reach NetLens API");
     }
-  }, [hours, logSearch]);
+  }, [hours]);
+
+  useEffect(() => {
+    if (authState !== "authenticated") return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      api
+        .syslog({ q: logSearch.trim() || undefined, limit: 150 })
+        .then((lg) => {
+          if (!cancelled) setLogs(lg);
+        })
+        .catch(() => {});
+    }, logSearch ? 250 : 0);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [authState, logSearch, overview?.syslog_count_24h]);
 
   const handleRetry = async () => {
     setRetrying(true);
@@ -144,7 +182,7 @@ export function App() {
       <div className="flex min-h-screen items-center justify-center bg-[#09090B] px-4 text-zinc-100">
         <form
           onSubmit={handleLogin}
-          className="w-full max-w-sm space-y-4 rounded-xl border border-zinc-800 bg-[#111113] p-6 shadow-xl"
+          className="w-full max-w-sm space-y-4 rounded-xl border border-zinc-800 bg-[#111113] p-6"
         >
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">
@@ -288,7 +326,13 @@ export function App() {
           </div>
         )}
         {page === "overview" && (
-          <OverviewView overview={overview} timeseries={timeseries} hours={hours} onHoursChange={setHours} />
+          <OverviewView
+            overview={overview}
+            timeseries={timeseries}
+            hours={hours}
+            onHoursChange={setHours}
+            onNavigate={setPage}
+          />
         )}
         {page === "topology" && (
           <TopologyView overview={overview} devices={devices} onNavigate={setPage} />

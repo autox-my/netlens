@@ -22,6 +22,7 @@ const SEV_COLOR: Record<string, string> = {
 
 export function LogsMcpView({ logs, mcpInfo, search, onSearchChange }: Props) {
   const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState<string | null>(null);
 
   const mcpSnippet = JSON.stringify(
     {
@@ -37,12 +38,13 @@ export function LogsMcpView({ logs, mcpInfo, search, onSearchChange }: Props) {
   );
 
   const copySnippet = async () => {
+    setCopyError(null);
     try {
       await navigator.clipboard.writeText(mcpSnippet);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Clipboard API may be unavailable on non-HTTPS origins
+      setCopyError("Clipboard blocked on non-HTTPS origin — select and copy the JSON snippet manually.");
     }
   };
 
@@ -72,7 +74,20 @@ export function LogsMcpView({ logs, mcpInfo, search, onSearchChange }: Props) {
         <div className="max-h-[520px] overflow-y-auto rounded-xl border border-zinc-800/80 bg-[#0C0C0E] p-3 font-mono-num text-xs">
           {logs.length === 0 ? (
             <div className="py-16 text-center text-zinc-500">
-              Waiting for router syslog packets from {mcpInfo?.syslog_allowlist.join(", ") || "192.168.0.1"}…
+              {search.trim() ? (
+                <div className="space-y-2">
+                  <p>No syslog entries match &ldquo;{search.trim()}&rdquo;.</p>
+                  <button
+                    type="button"
+                    onClick={() => onSearchChange("")}
+                    className="rounded border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-xs text-zinc-200 hover:bg-zinc-800"
+                  >
+                    Clear filter
+                  </button>
+                </div>
+              ) : (
+                <>Waiting for router syslog packets from {mcpInfo?.syslog_allowlist.join(", ") || "192.168.1.1"}…</>
+              )}
             </div>
           ) : (
             <div className="space-y-2 sm:space-y-1.5">
@@ -141,6 +156,7 @@ export function LogsMcpView({ logs, mcpInfo, search, onSearchChange }: Props) {
                 {copied ? "Copied" : "Copy"}
               </button>
             </div>
+            {copyError && <p className="mb-1.5 text-[11px] text-amber-300">{copyError}</p>}
             <pre className="overflow-x-auto rounded-lg border border-zinc-800 bg-zinc-950 p-3 font-mono-num text-[11px] text-zinc-300">
               {mcpSnippet}
             </pre>

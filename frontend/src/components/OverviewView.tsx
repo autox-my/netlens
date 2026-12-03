@@ -17,9 +17,10 @@ interface Props {
   timeseries: TimeseriesResponse | null;
   hours: number;
   onHoursChange: (hours: number) => void;
+  onNavigate?: (page: "overview" | "topology" | "optimize" | "security" | "incidents" | "devices" | "logs") => void;
 }
 
-export function OverviewView({ overview, timeseries, hours, onHoursChange }: Props) {
+export function OverviewView({ overview, timeseries, hours, onHoursChange, onNavigate }: Props) {
   if (!overview) {
     return <ViewLoadingSkeleton label="Loading telemetry…" />;
   }
@@ -81,24 +82,28 @@ export function OverviewView({ overview, timeseries, hours, onHoursChange }: Pro
           label="24h Path Uptime"
           value={`${overview.uptime_pct_24h.toFixed(2)}%`}
           sub={overview.overall_status === "healthy" ? "All hops nominal" : `Status: ${overview.overall_status}`}
+          onClick={onNavigate ? () => onNavigate("incidents") : undefined}
         />
         <KpiCard
           icon={<Laptop className="h-4 w-4 text-sky-400" />}
           label="LAN Devices"
           value={`${overview.online_devices} / ${overview.total_devices || overview.online_devices}`}
           sub={overview.unknown_devices > 0 ? `${overview.unknown_devices} untrusted / new` : "All devices trusted"}
+          onClick={onNavigate ? () => onNavigate("devices") : undefined}
         />
         <KpiCard
           icon={<Radio className="h-4 w-4 text-amber-400" />}
           label="Router Syslog (24h)"
           value={overview.syslog_count_24h.toLocaleString()}
           sub="UDP :514 allowlisted"
+          onClick={onNavigate ? () => onNavigate("logs") : undefined}
         />
         <KpiCard
           icon={<ShieldCheck className="h-4 w-4 text-violet-400" />}
           label="AdGuard DNS"
           value={adguardValue}
           sub={adguardSub}
+          onClick={onNavigate ? () => onNavigate("optimize") : undefined}
         />
       </div>
 

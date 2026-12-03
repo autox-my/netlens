@@ -14,13 +14,14 @@ const CAUSE_STYLE: Record<Incident["root_cause"], string> = {
 export function IncidentsView({ incidents }: { incidents: Incident[] }) {
   const [copied, setCopied] = useState(false);
   const [copying, setCopying] = useState(false);
+  const [maskPii, setMaskPii] = useState(true);
   const [copyError, setCopyError] = useState<string | null>(null);
 
   const handleCopyDossier = async () => {
     setCopying(true);
     setCopyError(null);
     try {
-      const md = await api.dossier();
+      const md = await api.dossier(maskPii);
       await navigator.clipboard.writeText(md);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
@@ -46,15 +47,26 @@ export function IncidentsView({ incidents }: { incidents: Incident[] }) {
           <h2 className="text-sm font-medium text-zinc-100">Outage & Flap Forensics</h2>
           <p className="text-xs text-zinc-400">Consecutive drops are grouped and attributed to Router, ISP, or WAN.</p>
         </div>
-        <button
-          type="button"
-          disabled={copying}
-          onClick={handleCopyDossier}
-          className="touch-target inline-flex w-full items-center justify-center gap-2 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-100 transition-colors hover:bg-zinc-800 disabled:opacity-50 sm:w-auto sm:py-1.5"
-        >
-          {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5 text-zinc-400" />}
-          {copied ? "Copied ISP Dossier" : "Copy ISP Dossier (Markdown)"}
-        </button>
+        <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-zinc-400 select-none">
+            <input
+              type="checkbox"
+              checked={maskPii}
+              onChange={(e) => setMaskPii(e.target.checked)}
+              className="h-3.5 w-3.5 rounded border-zinc-700 bg-zinc-950 text-emerald-500 focus:ring-emerald-500/40"
+            />
+            <span>Mask PII</span>
+          </label>
+          <button
+            type="button"
+            disabled={copying}
+            onClick={handleCopyDossier}
+            className="touch-target inline-flex w-full items-center justify-center gap-2 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-100 transition-colors hover:bg-zinc-800 disabled:opacity-50 sm:w-auto sm:py-1.5"
+          >
+            {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5 text-zinc-400" />}
+            {copied ? "Copied ISP Dossier" : "Copy ISP Dossier (Markdown)"}
+          </button>
+        </div>
       </div>
 
       {incidents.length === 0 ? (
