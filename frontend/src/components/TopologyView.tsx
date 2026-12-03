@@ -301,17 +301,25 @@ export function TopologyView({ overview, devices, onNavigate }: Props) {
             <text x="288" y="210" className="fill-zinc-400 font-mono-num text-[10px]">{routerDev?.vendor || "Default Gateway"} · Loss {(routerHop?.loss_pct ?? 0).toFixed(1)}%</text>
             <text x="288" y="230" className="fill-amber-300 font-mono-num text-[10px]">Syslog {(overview?.syslog_count_24h ?? 0).toLocaleString()} events (24h · UDP :514)</text>
 
-            {/* Live Gateway Telemetry Block (honest measured metrics only) */}
+            {/* Physical Port Block */}
             <rect x="540" y="182" width="248" height="64" rx="7" fill="#09090B" stroke="#27272A" />
-            <text x="556" y="200" className="fill-zinc-500 font-mono-num text-[9px]">JITTER</text>
-            <text x="556" y="218" className="fill-zinc-100 font-mono-num text-[12px] font-semibold">{fmtMs(routerHop?.jitter_ms)}</text>
-            <text x="556" y="234" className="fill-zinc-500 font-mono-num text-[9px]">1s probe</text>
-            <line x1="636" y1="192" x2="636" y2="236" stroke="#27272A" strokeWidth="1" />
-            <text x="650" y="200" className="fill-zinc-500 font-mono-num text-[9px]">24H UPTIME</text>
-            <text x="650" y="218" className="fill-emerald-400 font-mono-num text-[12px] font-semibold">{(overview?.uptime_pct_24h ?? 100).toFixed(2)}%</text>
-            <text x="650" y="234" className="fill-zinc-500 font-mono-num text-[9px]">
-              {routerDev?.open_ports?.length ? `${routerDev.open_ports.length} open port(s)` : "Gateway clean"}
-            </text>
+            {[
+              { label: "WAN", col: "#38BDF8" },
+              { label: "LAN1", col: "#10B981" },
+              { label: "LAN2", col: null },
+              { label: "LAN3", col: null },
+              { label: "LAN4", col: null },
+            ].map((p, idx) => {
+              const px = 556 + idx * 46;
+              return (
+                <g key={p.label}>
+                  <text x={px + 13} y="198" textAnchor="middle" className="fill-zinc-400 font-mono-num text-[8.5px]">{p.label}</text>
+                  <rect x={px} y="203" width="26" height="24" rx="3" fill="#18181B" stroke={p.col ?? "#3F3F46"} strokeWidth="1.2" />
+                  <rect x={px + 6} y="207" width="14" height="10" rx="1.5" fill="#09090B" stroke="#27272A" />
+                  <rect x={px + 4} y="221" width="18" height="3.5" rx="1.5" fill={p.col ?? "#27272A"} />
+                </g>
+              );
+            })}
           </g>
 
           {/* Orthogonal Bus: Router -> LAN & Wi-Fi Clients */}
