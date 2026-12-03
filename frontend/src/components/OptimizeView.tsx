@@ -125,7 +125,8 @@ export function OptimizeView({ latest, history, onRefresh }: Props) {
             <KpiCard
               icon={<ArrowDownUp className="h-4 w-4 text-sky-400" />}
               label="Throughput (Down / Up)"
-              value={`${latest.bufferbloat.download_mbps ?? "—"} / ${latest.bufferbloat.upload_mbps ?? "—"} Mbps`}
+              value={`${latest.bufferbloat.download_mbps ?? "—"} / ${latest.bufferbloat.upload_mbps ?? "—"}`}
+              unit="Mbps"
               sub="Cloudflare wired burst from probe host"
             />
             <KpiCard

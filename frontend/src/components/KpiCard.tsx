@@ -4,23 +4,26 @@ export function KpiCard({
   icon,
   label,
   value,
+  unit,
   sub,
 }: {
   icon: React.ReactNode;
   label: string;
   value: string;
+  unit?: string;
   sub: string;
 }) {
   return (
-    <div className="rounded-xl border border-zinc-800/80 bg-[#111113] p-3.5 sm:p-4">
-      <div className="flex items-center justify-between gap-2 text-xs text-zinc-400">
-        <span className="truncate">{label}</span>
-        <span className="shrink-0">{icon}</span>
+    <div className="flex flex-col justify-between rounded-xl border border-zinc-800/80 bg-[#111113] p-3.5 sm:p-4">
+      <div className="flex items-start justify-between gap-2 text-xs leading-snug text-zinc-400">
+        <span className="min-w-0">{label}</span>
+        <span className="mt-0.5 shrink-0">{icon}</span>
       </div>
-      <div className="mt-2 truncate font-mono-num text-xl font-semibold tracking-tight text-zinc-100 sm:text-2xl">
-        {value}
+      <div className="mt-2 flex flex-wrap items-baseline gap-x-1 font-mono-num text-lg font-semibold leading-tight tracking-tight text-zinc-100 sm:text-2xl">
+        <span>{value}</span>
+        {unit && <span className="text-xs font-normal text-zinc-400 sm:text-sm">{unit}</span>}
       </div>
-      <div className="mt-1 truncate text-xs text-zinc-500">{sub}</div>
+      <div className="mt-1.5 text-[11px] leading-snug text-zinc-500 sm:text-xs">{sub}</div>
     </div>
   );
 }

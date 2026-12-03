@@ -197,7 +197,7 @@ export function App() {
       icon: <ShieldAlert className="h-4 w-4 md:h-3.5 md:w-3.5" />,
       badge: security?.open_high_crit || undefined,
     },
-    { id: "incidents", label: "Incidents", shortLabel: "Outages", icon: <AlertOctagon className="h-4 w-4 md:h-3.5 md:w-3.5" /> },
+    { id: "incidents", label: "Incidents", shortLabel: "Incidents", icon: <AlertOctagon className="h-4 w-4 md:h-3.5 md:w-3.5" /> },
     { id: "devices", label: "Devices", shortLabel: "Devices", icon: <Laptop className="h-4 w-4 md:h-3.5 md:w-3.5" /> },
     { id: "logs", label: "Logs & MCP", shortLabel: "Logs", icon: <Terminal className="h-4 w-4 md:h-3.5 md:w-3.5" /> },
   ];
