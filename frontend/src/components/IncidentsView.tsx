@@ -3,6 +3,17 @@ import { Check, Copy, FileText } from "lucide-react";
 import { api } from "../api";
 import type { Incident } from "../types";
 
+const fmtDuration = (sec: number) => {
+  const s = Math.max(0, Math.round(sec));
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  const remS = s % 60;
+  if (m < 60) return remS > 0 ? `${m}m ${remS}s` : `${m}m`;
+  const h = Math.floor(m / 60);
+  const remM = m % 60;
+  return remM > 0 ? `${h}h ${remM}m` : `${h}h`;
+};
+
 const CAUSE_STYLE: Record<Incident["root_cause"], string> = {
   router: "border-rose-500/40 bg-rose-500/10 text-rose-300",
   isp: "border-amber-500/40 bg-amber-500/10 text-amber-300",
@@ -101,7 +112,7 @@ export function IncidentsView({ incidents }: { incidents: Incident[] }) {
               <div className="flex items-center gap-5 border-t border-zinc-800/70 pt-2.5 font-mono-num text-xs sm:border-t-0 sm:pt-0">
                 <div className="sm:text-right">
                   <div className="text-[10px] text-zinc-500">DURATION</div>
-                  <div className="text-zinc-200">{inc.duration_sec}s</div>
+                  <div className="text-zinc-200">{fmtDuration(inc.duration_sec)}</div>
                 </div>
                 <div className="sm:text-right">
                   <div className="text-[10px] text-zinc-500">FLAPS</div>

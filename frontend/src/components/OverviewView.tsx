@@ -172,7 +172,10 @@ function HopCard({ hop, showDelta }: { hop: HopSnapshot; showDelta: boolean }) {
           <div className="text-sm font-medium text-zinc-100">{hop.label}</div>
           <div className="font-mono-num text-xs text-zinc-500">{hop.host}</div>
         </div>
-        <span className={`mt-1 h-2.5 w-2.5 rounded-full ${STATUS_DOT[hop.status]}`} title={hop.status} />
+        <span className="mt-1 inline-flex items-center">
+          <span className={`h-2.5 w-2.5 rounded-full ${STATUS_DOT[hop.status]}`} title={hop.status} aria-hidden="true" />
+          <span className="sr-only">Status: {hop.status}</span>
+        </span>
       </div>
 
       <div className="mt-4 grid grid-cols-3 gap-2 border-t border-zinc-800/70 pt-3">
@@ -192,11 +195,15 @@ function HopCard({ hop, showDelta }: { hop: HopSnapshot; showDelta: boolean }) {
         </div>
       </div>
 
-      {showDelta && hop.delta_ms !== null && (
-        <div className="mt-2 flex items-center gap-1 font-mono-num text-[11px] text-zinc-500">
-          <ArrowRight className="h-3 w-3" /> +{hop.delta_ms.toFixed(1)} ms link delta
-        </div>
-      )}
+      <div className="mt-2 flex items-center gap-1 font-mono-num text-[11px] text-zinc-500">
+        {showDelta && hop.delta_ms !== null ? (
+          <>
+            <ArrowRight className="h-3 w-3" /> +{hop.delta_ms.toFixed(1)} ms link delta
+          </>
+        ) : (
+          <span>Local gateway</span>
+        )}
+      </div>
     </div>
   );
 }
