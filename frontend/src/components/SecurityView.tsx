@@ -149,7 +149,7 @@ export function SecurityView({ security, audit, devices, onRefresh }: Props) {
           sub={`${security.open_total} total open · webhook ${security.webhook_configured ? "active" : "optional"}`}
         />
         <KpiCard
-          icon={<ShieldOff className="h-4 w-4 text-amber-400" />}
+          icon={<ShieldOff className={`h-4 w-4 ${security.port_drift_hosts > 0 ? "text-amber-400" : "text-emerald-400"}`} />}
           label="Port Drift Hosts"
           value={String(security.port_drift_hosts)}
           sub="30-port curated baseline (15m)"
@@ -161,7 +161,13 @@ export function SecurityView({ security, audit, devices, onRefresh }: Props) {
           sub="Correlated via AdGuard DNS"
         />
         <KpiCard
-          icon={<ShieldCheck className="h-4 w-4 text-sky-400" />}
+          icon={
+            security.untrusted_devices > 0 ? (
+              <ShieldAlert className="h-4 w-4 text-amber-400" />
+            ) : (
+              <ShieldCheck className="h-4 w-4 text-emerald-400" />
+            )
+          }
           label="Untrusted Devices"
           value={String(security.untrusted_devices)}
           sub="Trust known MACs in Devices"
@@ -229,7 +235,7 @@ export function SecurityView({ security, audit, devices, onRefresh }: Props) {
                     </div>
                     <p className="mt-1.5 text-[11px] leading-relaxed text-zinc-400">{c.detail}</p>
                     {c.remediation && (
-                      <p className="mt-1 text-[11px] text-zinc-500">Fix: {c.remediation}</p>
+                      <p className="mt-1 text-[11px] text-zinc-300">Fix: {c.remediation}</p>
                     )}
                   </div>
                   {c.status !== "pass" && taskStatus?.configured && (
@@ -346,7 +352,12 @@ export function SecurityView({ security, audit, devices, onRefresh }: Props) {
                         {a.severity}
                       </span>
                       <span className="rounded bg-zinc-900 px-1.5 py-0.5 font-mono-num text-[10px] text-zinc-400">
-                        {a.category}
+                        {({
+                          rogue_device: "Rogue Device",
+                          port_drift: "Port Drift",
+                          dns_threat: "DNS Threat",
+                          router_syslog: "Router Syslog",
+                        } as Record<string, string>)[a.category] ?? a.category}
                       </span>
                       <span className="text-sm font-medium text-zinc-100">{a.title}</span>
                     </div>

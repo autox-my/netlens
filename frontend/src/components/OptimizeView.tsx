@@ -207,18 +207,38 @@ export function OptimizeView({ latest, history, onRefresh }: Props) {
                 <p className="mt-1 text-[11px] text-zinc-500">Live UDP :53 median RTT</p>
                 <div className="mt-4 space-y-3">
                   {latest.dns_benchmarks.map((d) => {
-                    const pct = d.median_ms !== null ? Math.max(6, Math.min(100, (d.median_ms / maxDnsMs) * 100)) : 0;
+                    const pct = d.median_ms !== null ? Math.max(6, Math.min(100, (d.median_ms / maxDnsMs) * 100)) : 100;
+                    const isFastest = fastestDns?.host === d.host;
+                    const barColor =
+                      d.median_ms === null || d.median_ms > 80
+                        ? "bg-rose-500/80"
+                        : d.median_ms > 20
+                          ? "bg-amber-400/80"
+                          : "bg-emerald-500/80";
+                    const rttColor =
+                      d.median_ms === null || d.median_ms > 80
+                        ? "text-rose-300"
+                        : d.median_ms > 20
+                          ? "text-amber-300"
+                          : "text-emerald-300";
                     return (
                       <div key={d.host} className="space-y-1">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-medium text-zinc-200">{d.label}</span>
-                          <span className="font-mono-num text-zinc-300">
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="truncate font-medium text-zinc-200">{d.label}</span>
+                            {isFastest && (
+                              <span className="shrink-0 rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono-num text-[9px] font-medium uppercase text-emerald-300">
+                                Fastest
+                              </span>
+                            )}
+                          </div>
+                          <span className={`shrink-0 font-mono-num ${rttColor}`}>
                             {d.median_ms !== null ? `${d.median_ms.toFixed(1)} ms` : "Timeout"}
                           </span>
                         </div>
                         <div className="h-2 overflow-hidden rounded-full bg-zinc-900">
                           <div
-                            className="h-full rounded-full bg-emerald-500/80"
+                            className={`h-full rounded-full ${barColor}`}
                             style={{ width: `${pct}%` }}
                           />
                         </div>
