@@ -1,5 +1,6 @@
 import type {
   DeviceRecord,
+  DiagnosticExplanation,
   Incident,
   McpInfo,
   OptimizationReport,
@@ -43,6 +44,8 @@ export const api = {
     return (await res.json()) as { authenticated: boolean; method: string };
   },
   overview: () => getJson<OverviewResponse>("/api/overview"),
+  diagnosticsExplain: (hours = 24, mask = true) =>
+    getJson<DiagnosticExplanation>(`/api/diagnostics/explain?hours=${hours}&mask=${mask ? "true" : "false"}`),
   timeseries: (hours = 24) => getJson<TimeseriesResponse>(`/api/timeseries?hours=${hours}`),
   incidents: (limit = 50) => getJson<Incident[]>(`/api/incidents?limit=${limit}`),
   dossier: async (mask = false) => {

@@ -330,6 +330,9 @@ export function App() {
           <OverviewView
             overview={overview}
             timeseries={timeseries}
+            security={security}
+            audit={audit}
+            optLatest={optLatest}
             hours={hours}
             onHoursChange={setHours}
             onNavigate={setPage}
@@ -342,7 +345,7 @@ export function App() {
           <OptimizeView latest={optLatest} history={optHistory} onRefresh={loadAll} />
         )}
         {page === "security" && <SecurityView security={security} audit={audit} devices={devices} onRefresh={loadAll} />}
-        {page === "incidents" && <IncidentsView incidents={incidents} />}
+        {page === "incidents" && <IncidentsView incidents={incidents} uptimePct24h={overview?.uptime_pct_24h} />}
         {page === "devices" && <DevicesView devices={devices} onRefresh={loadAll} />}
         {page === "logs" && (
           <LogsMcpView logs={logs} mcpInfo={mcpInfo} search={logSearch} onSearchChange={setLogSearch} />

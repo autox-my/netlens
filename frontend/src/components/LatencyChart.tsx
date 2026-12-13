@@ -1,3 +1,4 @@
+import type React from "react";
 import { useMemo, useState } from "react";
 import { X } from "lucide-react";
 import type { TimeseriesResponse } from "../types";
@@ -8,9 +9,10 @@ interface Props {
   data: TimeseriesResponse | null;
   hours: number;
   onHoursChange: (hours: number) => void;
+  footer?: React.ReactNode;
 }
 
-export function LatencyChart({ data, hours, onHoursChange }: Props) {
+export function LatencyChart({ data, hours, onHoursChange, footer }: Props) {
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const [hiddenHops, setHiddenHops] = useState<Set<number>>(() => new Set());
   const [logScale, setLogScale] = useState(false);
@@ -171,9 +173,7 @@ export function LatencyChart({ data, hours, onHoursChange }: Props) {
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3 sm:mb-4">
         <div>
           <h2 className="text-sm font-medium text-zinc-100">Path Latency History</h2>
-          <p className="text-xs text-zinc-400">
-            1-minute bucketed average RTT · click legend to isolate hops · arrow keys or hover to inspect
-          </p>
+          <p className="text-xs text-zinc-400">1-minute bucketed average RTT</p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
           <div className="hidden items-center gap-1 sm:flex">{renderLegendButtons(false)}</div>
@@ -342,6 +342,7 @@ export function LatencyChart({ data, hours, onHoursChange }: Props) {
           )}
         </div>
       )}
+      {footer}
     </section>
   );
 }

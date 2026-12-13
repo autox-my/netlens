@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, Copy, FileText } from "lucide-react";
+import { Check, Copy, ShieldCheck } from "lucide-react";
 import { api } from "../api";
 import type { Incident } from "../types";
 
@@ -22,7 +22,7 @@ const CAUSE_STYLE: Record<Incident["root_cause"], string> = {
   degraded: "border-zinc-700 bg-zinc-800 text-zinc-300",
 };
 
-export function IncidentsView({ incidents }: { incidents: Incident[] }) {
+export function IncidentsView({ incidents, uptimePct24h }: { incidents: Incident[]; uptimePct24h?: number }) {
   const [copied, setCopied] = useState(false);
   const [copying, setCopying] = useState(false);
   const [maskPii, setMaskPii] = useState(true);
@@ -81,10 +81,17 @@ export function IncidentsView({ incidents }: { incidents: Incident[] }) {
       </div>
 
       {incidents.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-800 bg-[#111113] py-16 text-center">
-          <FileText className="mb-2 h-6 w-6 text-zinc-600" />
-          <p className="text-sm text-zinc-300">No incidents recorded yet</p>
-          <p className="mt-1 text-xs text-zinc-500">Flaps and outages will automatically appear here with root cause attribution.</p>
+        <div className="flex flex-col items-center justify-center rounded-xl border border-emerald-500/25 bg-emerald-500/[0.05] px-6 py-14 text-center">
+          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">
+            <ShieldCheck className="h-5 w-5" />
+          </div>
+          <p className="text-sm font-medium text-emerald-200">
+            All Clear · Zero Outages Recorded
+            {uptimePct24h !== undefined ? ` (${uptimePct24h.toFixed(2)}% 24h uptime)` : ""}
+          </p>
+          <p className="mt-1 max-w-md text-xs text-zinc-400">
+            1-second hop probes are watching Router, ISP, and WAN links continuously. Any future flap or outage will be automatically grouped and attributed here.
+          </p>
         </div>
       ) : (
         <div className="space-y-2.5">

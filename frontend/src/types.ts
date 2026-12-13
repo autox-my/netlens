@@ -39,6 +39,32 @@ export interface AdGuardSnapshot {
   updated_at: string | null;
 }
 
+export interface NetworkHealthPulse {
+  score: number;
+  grade: "A" | "B" | "C" | "D" | "F" | string;
+  status: "nominal" | "degraded" | "at_risk" | string;
+  path_score: number;
+  performance_score: number;
+  security_score: number;
+  bufferbloat_grade: string | null;
+  security_grade: string | null;
+  summary: string;
+  next_action_label: string;
+  next_action_target: "overview" | "topology" | "optimize" | "security" | "incidents" | "devices" | "logs";
+  clean_since: string | null;
+  all_clear: boolean;
+}
+
+export interface DiagnosticExplanation {
+  headline: string;
+  findings: string[];
+  recommended_action: string;
+  recommended_target: "overview" | "topology" | "optimize" | "security" | "incidents" | "devices" | "logs";
+  mcp_prompt: string;
+  masked: boolean;
+  generated_at: string;
+}
+
 export interface OverviewResponse {
   overall_status: "healthy" | "degraded" | "outage";
   uptime_pct_24h: number;
@@ -49,6 +75,7 @@ export interface OverviewResponse {
   unknown_devices: number;
   syslog_count_24h: number;
   adguard: AdGuardSnapshot;
+  pulse?: NetworkHealthPulse | null;
   updated_at: string;
 }
 

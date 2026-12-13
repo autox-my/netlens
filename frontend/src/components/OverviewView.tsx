@@ -1,7 +1,16 @@
-import { Activity, AlertTriangle, ArrowRight, ChevronRight, Laptop, Radio, ShieldCheck } from "lucide-react";
-import type { HopSnapshot, OverviewResponse, TimeseriesResponse } from "../types";
-import { KpiCard, ViewLoadingSkeleton } from "./KpiCard";
+import { AlertTriangle, ArrowRight, ChevronRight, ShieldCheck } from "lucide-react";
+import type {
+  HopSnapshot,
+  OptimizationReport,
+  OverviewResponse,
+  SecurityAuditReport,
+  SecurityOverviewResponse,
+  TimeseriesResponse,
+} from "../types";
+import { InlineDiagnosticDrawer } from "./InlineDiagnosticDrawer";
+import { ViewLoadingSkeleton } from "./KpiCard";
 import { LatencyChart } from "./LatencyChart";
+import { PulseHero, type NavPage } from "./PulseHero";
 
 const STATUS_DOT: Record<HopSnapshot["status"], string> = {
   healthy: "bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.6)]",
@@ -15,12 +24,24 @@ const fmtMs = (v: number | null) => (v !== null ? `${v.toFixed(1)} ms` : "—");
 interface Props {
   overview: OverviewResponse | null;
   timeseries: TimeseriesResponse | null;
+  security?: SecurityOverviewResponse | null;
+  audit?: SecurityAuditReport | null;
+  optLatest?: OptimizationReport | null;
   hours: number;
   onHoursChange: (hours: number) => void;
-  onNavigate?: (page: "overview" | "topology" | "optimize" | "security" | "incidents" | "devices" | "logs") => void;
+  onNavigate?: (page: NavPage) => void;
 }
 
-export function OverviewView({ overview, timeseries, hours, onHoursChange, onNavigate }: Props) {
+export function OverviewView({
+  overview,
+  timeseries,
+  security = null,
+  audit = null,
+  optLatest = null,
+  hours,
+  onHoursChange,
+  onNavigate,
+}: Props) {
   if (!overview) {
     return <ViewLoadingSkeleton label="Loading telemetry…" />;
   }
@@ -28,20 +49,8 @@ export function OverviewView({ overview, timeseries, hours, onHoursChange, onNav
   const serialHops = overview.hops.filter((h) => h.role === "router" || h.role === "isp");
   const wanHops = overview.hops.filter((h) => h.role !== "router" && h.role !== "isp");
 
-  const adguardValue = overview.adguard.available
-    ? `${overview.adguard.avg_processing_ms.toFixed(1)} ms`
-    : overview.adguard.dns_reachable && overview.adguard.dns_probe_ms !== null
-      ? `${overview.adguard.dns_probe_ms.toFixed(1)} ms`
-      : "Unreachable";
-
   const upstreamMode = overview.adguard.upstream_mode ?? "";
   const parallelActive = upstreamMode === "parallel" || upstreamMode === "fastest_addr";
-
-  const adguardSub = overview.adguard.available
-    ? `${overview.adguard.queries_24h.toLocaleString()} queries · ${overview.adguard.blocked_pct}% blocked${parallelActive ? ` · ${upstreamMode}` : ""}`
-    : overview.adguard.dns_reachable
-      ? "DNS :53 healthy · Add API creds for block stats"
-      : "Port 53 not responding on DNS host";
 
   const measuredWan = wanHops
     .filter((h): h is HopSnapshot & { median_rtt_ms: number } => h.median_rtt_ms !== null && h.loss_pct < 100)
@@ -61,51 +70,46 @@ export function OverviewView({ overview, timeseries, hours, onHoursChange, onNav
   return (
     <div className="space-y-6">
       {overview.active_incident && (
-        <div className="flex flex-col gap-2 rounded-xl border border-rose-500/40 bg-rose-950/25 px-4 py-3 text-sm text-rose-200 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <div className="flex flex-col gap-3 rounded-xl border border-rose-500/40 bg-rose-950/25 px-4 py-3 text-sm text-rose-200 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <div className="flex items-start gap-3 sm:items-center">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400 sm:mt-0" />
             <div>
               <span className="font-medium">Active Outage ({overview.active_incident.root_cause.toUpperCase()}):</span>{" "}
               {overview.active_incident.summary}
+              <span className="ml-2 font-mono-num text-xs text-rose-300">
+                {overview.active_incident.duration_sec}s · {overview.active_incident.flap_count} flap(s)
+              </span>
             </div>
           </div>
-          <span className="pl-7 font-mono-num text-xs text-rose-300 sm:shrink-0 sm:pl-0">
-            {overview.active_incident.duration_sec}s · {overview.active_incident.flap_count} flap(s)
-          </span>
+          {onNavigate && (
+            <div className="flex shrink-0 flex-wrap items-center gap-2 pl-7 sm:pl-0">
+              <button
+                type="button"
+                onClick={() => onNavigate("incidents")}
+                className="rounded-lg border border-rose-500/40 bg-rose-500/15 px-2.5 py-1 text-xs font-medium text-rose-200 transition-colors hover:bg-rose-500/25"
+              >
+                Inspect Incident
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate("logs")}
+                className="rounded-lg border border-zinc-700 bg-[#18181B] px-2.5 py-1 text-xs font-medium text-zinc-200 transition-colors hover:bg-zinc-800"
+              >
+                Router Syslog
+              </button>
+            </div>
+          )}
         </div>
       )}
 
-      {/* KPI Strip */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <KpiCard
-          icon={<Activity className="h-4 w-4 text-emerald-400" />}
-          label="24h Path Uptime"
-          value={`${overview.uptime_pct_24h.toFixed(2)}%`}
-          sub={overview.overall_status === "healthy" ? "All hops nominal" : `Status: ${overview.overall_status}`}
-          onClick={onNavigate ? () => onNavigate("incidents") : undefined}
-        />
-        <KpiCard
-          icon={<Laptop className="h-4 w-4 text-sky-400" />}
-          label="LAN Devices"
-          value={`${overview.online_devices} / ${overview.total_devices || overview.online_devices}`}
-          sub={overview.unknown_devices > 0 ? `${overview.unknown_devices} untrusted / new` : "All devices trusted"}
-          onClick={onNavigate ? () => onNavigate("devices") : undefined}
-        />
-        <KpiCard
-          icon={<Radio className="h-4 w-4 text-amber-400" />}
-          label="Router Syslog (24h)"
-          value={overview.syslog_count_24h.toLocaleString()}
-          sub="UDP :514 allowlisted"
-          onClick={onNavigate ? () => onNavigate("logs") : undefined}
-        />
-        <KpiCard
-          icon={<ShieldCheck className="h-4 w-4 text-violet-400" />}
-          label="AdGuard DNS"
-          value={adguardValue}
-          sub={adguardSub}
-          onClick={onNavigate ? () => onNavigate("optimize") : undefined}
-        />
-      </div>
+      {/* North-Star Hero: Network Health Pulse + 4 High-Signal Pillars + All-Clear Strip */}
+      <PulseHero
+        overview={overview}
+        security={security}
+        audit={audit}
+        optLatest={optLatest}
+        onNavigate={onNavigate}
+      />
 
       {/* Live Path Chain: Serial Local/ISP -> Parallel WAN Targets */}
       <section className="rounded-xl border border-zinc-800/80 bg-[#111113] p-5">
@@ -158,7 +162,19 @@ export function OverviewView({ overview, timeseries, hours, onHoursChange, onNav
         )}
       </section>
 
-      <LatencyChart data={timeseries} hours={hours} onHoursChange={onHoursChange} />
+      <LatencyChart
+        data={timeseries}
+        hours={hours}
+        onHoursChange={onHoursChange}
+        footer={
+          <InlineDiagnosticDrawer
+            overview={overview}
+            timeseries={timeseries}
+            hours={hours}
+            onNavigate={onNavigate}
+          />
+        }
+      />
     </div>
   );
 }
