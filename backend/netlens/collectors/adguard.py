@@ -5,8 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import datetime, UTC
 from urllib.parse import urlparse
 
 import httpx
@@ -35,7 +34,7 @@ class _DnsProbeProtocol(asyncio.DatagramProtocol):
             self.fut.set_exception(exc)
 
 
-async def probe_dns_udp(host: str, port: int = 53, timeout_sec: float = 1.5) -> tuple[bool, Optional[float]]:
+async def probe_dns_udp(host: str, port: int = 53, timeout_sec: float = 1.5) -> tuple[bool, float | None]:
     """Send a single async UDP DNS query and return (reachable, rtt_ms)."""
     if not host:
         return False, None
@@ -52,7 +51,7 @@ async def probe_dns_udp(host: str, port: int = 53, timeout_sec: float = 1.5) -> 
         resp = await asyncio.wait_for(fut, timeout=timeout_sec)
         rtt_ms = round((time.perf_counter() - start) * 1000.0, 2)
         return len(resp) >= 12, rtt_ms
-    except (asyncio.TimeoutError, OSError):
+    except (TimeoutError, OSError):
         return False, None
     finally:
         if transport is not None:
@@ -77,15 +76,12 @@ class AdGuardPoller:
         self.upstream_mode: str = ""
         self._stop = asyncio.Event()
 
-    def stop(self) -> None:
-        self._stop.set()
-
     async def poll_once(self) -> AdGuardSnapshot:
         if not self.base_url:
             return self.latest
 
         dns_ok, dns_ms = await probe_dns_udp(self.dns_host)
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         snap = AdGuardSnapshot(
             available=False,
             dns_reachable=dns_ok,
@@ -124,5 +120,5 @@ class AdGuardPoller:
             await self.poll_once()
             try:
                 await asyncio.wait_for(self._stop.wait(), timeout=self.interval_sec)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 pass

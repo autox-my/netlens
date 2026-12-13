@@ -4,9 +4,8 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 from pathlib import Path
-from typing import Optional
 
 import aiosqlite
 
@@ -135,20 +134,12 @@ CREATE TABLE IF NOT EXISTS dispatched_tasks (
 """
 
 
-def _is_safe_test_db(db_path: str) -> bool:
-    """Validate that a database path is strictly a test database."""
-    lowered = db_path.lower()
-    if lowered == ":memory:":
-        return True
-    return "_test" in lowered and "production" not in lowered and "/var/lib/netlens" not in lowered
-
-
 class NetLensRepository:
     """Async SQLite repository with WAL mode and parameterized queries."""
 
     def __init__(self, db_path: str) -> None:
         self.db_path = db_path
-        self._conn: Optional[aiosqlite.Connection] = None
+        self._conn: aiosqlite.Connection | None = None
 
     async def connect(self) -> None:
         if self.db_path != ":memory:":
@@ -235,7 +226,7 @@ class NetLensRepository:
         await self.conn.commit()
 
     async def get_recent_samples(self, hop_id: int, minutes: int = 5) -> list[ProbeSample]:
-        cutoff = (datetime.now(timezone.utc) - timedelta(minutes=minutes)).isoformat()
+        cutoff = (datetime.now(UTC) - timedelta(minutes=minutes)).isoformat()
         cursor = await self.conn.execute(
             """
             SELECT ts, hop_id, rtt_ms, success, probe_type
@@ -257,9 +248,9 @@ class NetLensRepository:
             for row in rows
         ]
 
-    async def get_timeseries(self, hours: int = 24, bucket_sec: int = 60) -> list[dict]:
+    async def get_timeseries(self, hours: int = 24) -> list[dict]:
         """Return bucketed per-hop median/avg latency and loss for charts."""
-        cutoff = (datetime.now(timezone.utc) - timedelta(hours=hours)).isoformat()
+        cutoff = (datetime.now(UTC) - timedelta(hours=hours)).isoformat()
         cursor = await self.conn.execute(
             """
             SELECT
@@ -280,7 +271,7 @@ class NetLensRepository:
         return [dict(row) for row in rows]
 
     async def compute_uptime_24h(self) -> float:
-        cutoff = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
+        cutoff = (datetime.now(UTC) - timedelta(hours=24)).isoformat()
         cursor = await self.conn.execute(
             "SELECT AVG(success) * 100.0 AS pct FROM probe_samples WHERE ts >= ?",
             (cutoff,),
@@ -344,7 +335,7 @@ class NetLensRepository:
         rows = await cursor.fetchall()
         return [self._row_to_incident(row) for row in rows]
 
-    async def get_open_incident(self) -> Optional[Incident]:
+    async def get_open_incident(self) -> Incident | None:
         cursor = await self.conn.execute(
             "SELECT * FROM incidents WHERE status = 'open' ORDER BY started_at DESC LIMIT 1"
         )
@@ -355,11 +346,11 @@ class NetLensRepository:
         self,
         mac: str,
         ip: str,
-        hostname: Optional[str],
+        hostname: str | None,
         vendor: str,
         seen_at: datetime,
         device_type: str = "Unknown",
-        open_ports: Optional[list[int]] = None,
+        open_ports: list[int] | None = None,
     ) -> DeviceRecord:
         norm_mac = mac.lower().strip()
         cursor = await self.conn.execute("SELECT * FROM devices WHERE mac = ?", (norm_mac,))
@@ -417,9 +408,9 @@ class NetLensRepository:
     async def update_device_meta(
         self,
         mac: str,
-        custom_name: Optional[str] = None,
-        trusted: Optional[bool] = None,
-    ) -> Optional[DeviceRecord]:
+        custom_name: str | None = None,
+        trusted: bool | None = None,
+    ) -> DeviceRecord | None:
         norm_mac = mac.lower().strip()
         cursor = await self.conn.execute("SELECT * FROM devices WHERE mac = ?", (norm_mac,))
         existing = await cursor.fetchone()
@@ -463,8 +454,8 @@ class NetLensRepository:
     async def list_syslog(
         self,
         limit: int = 100,
-        severity: Optional[str] = None,
-        query: Optional[str] = None,
+        severity: str | None = None,
+        query: str | None = None,
     ) -> list[SyslogEntry]:
         clauses: list[str] = []
         params: list[object] = []
@@ -495,7 +486,7 @@ class NetLensRepository:
         ]
 
     async def count_syslog_24h(self) -> int:
-        cutoff = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
+        cutoff = (datetime.now(UTC) - timedelta(hours=24)).isoformat()
         cursor = await self.conn.execute(
             "SELECT COUNT(*) AS cnt FROM syslog_entries WHERE ts >= ?",
             (cutoff,),
@@ -507,7 +498,7 @@ class NetLensRepository:
         return await self.count_wifi_steering_recent(minutes=1440)
 
     async def count_wifi_steering_recent(self, minutes: int = 60) -> int:
-        cutoff = (datetime.now(timezone.utc) - timedelta(minutes=minutes)).isoformat()
+        cutoff = (datetime.now(UTC) - timedelta(minutes=minutes)).isoformat()
         cursor = await self.conn.execute(
             "SELECT COUNT(*) AS cnt FROM syslog_entries WHERE ts >= ? AND (message LIKE '%steer%' OR message LIKE '%mapd%')",
             (cutoff,),
@@ -516,7 +507,7 @@ class NetLensRepository:
         return int(row["cnt"]) if row else 0
 
     async def get_recent_wifi_syslogs_24h(self, limit: int = 500) -> list[str]:
-        cutoff = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
+        cutoff = (datetime.now(UTC) - timedelta(hours=24)).isoformat()
         cursor = await self.conn.execute(
             """
             SELECT message FROM syslog_entries
@@ -566,7 +557,7 @@ class NetLensRepository:
         rows = await cursor.fetchall()
         return [str(r["message"]) for r in rows]
 
-    async def get_dispatched_task(self, dedupe_key: str) -> Optional[dict]:
+    async def get_dispatched_task(self, dedupe_key: str) -> dict | None:
         cursor = await self.conn.execute(
             "SELECT ts, dedupe_key, sink_type, external_id, title, status FROM dispatched_tasks WHERE dedupe_key = ? AND status = 'open'",
             (dedupe_key,),
@@ -612,8 +603,8 @@ class NetLensRepository:
         return [dict(r) for r in rows]
 
     async def prune_old_records(self, sample_days: int = 7, syslog_days: int = 14) -> None:
-        sample_cut = (datetime.now(timezone.utc) - timedelta(days=sample_days)).isoformat()
-        syslog_cut = (datetime.now(timezone.utc) - timedelta(days=syslog_days)).isoformat()
+        sample_cut = (datetime.now(UTC) - timedelta(days=sample_days)).isoformat()
+        syslog_cut = (datetime.now(UTC) - timedelta(days=syslog_days)).isoformat()
         await self.conn.execute("DELETE FROM probe_samples WHERE ts < ?", (sample_cut,))
         await self.conn.execute("DELETE FROM syslog_entries WHERE ts < ?", (syslog_cut,))
         await self.conn.execute("DELETE FROM dns_threat_events WHERE ts < ?", (syslog_cut,))
@@ -637,7 +628,7 @@ class NetLensRepository:
         self,
         ip: str,
         domains: list[str],
-        inferred_type: Optional[str] = None,
+        inferred_type: str | None = None,
     ) -> None:
         if not domains:
             return
@@ -659,7 +650,7 @@ class NetLensRepository:
             )
         await self.conn.commit()
 
-    async def approve_device_ports(self, mac: str, ports: Optional[list[int]] = None) -> Optional[DeviceRecord]:
+    async def approve_device_ports(self, mac: str, ports: list[int] | None = None) -> DeviceRecord | None:
         norm_mac = mac.lower().strip()
         cursor = await self.conn.execute("SELECT * FROM devices WHERE mac = ?", (norm_mac,))
         existing = await cursor.fetchone()
@@ -709,8 +700,8 @@ class NetLensRepository:
     async def list_security_alerts(
         self,
         limit: int = 100,
-        status: Optional[str] = None,
-        severity: Optional[str] = None,
+        status: str | None = None,
+        severity: str | None = None,
     ) -> list[SecurityAlert]:
         clauses: list[str] = []
         params: list[object] = []
@@ -729,8 +720,8 @@ class NetLensRepository:
         rows = await cursor.fetchall()
         return [self._row_to_alert(r) for r in rows]
 
-    async def ack_security_alert(self, alert_id: int) -> Optional[SecurityAlert]:
-        now = datetime.now(timezone.utc).isoformat()
+    async def ack_security_alert(self, alert_id: int) -> SecurityAlert | None:
+        now = datetime.now(UTC).isoformat()
         await self.conn.execute(
             "UPDATE security_alerts SET status = 'acked', acked_at = ? WHERE id = ?",
             (now, alert_id),
@@ -749,7 +740,7 @@ class NetLensRepository:
         )
         await self.conn.commit()
 
-    async def list_dns_threats(self, limit: int = 100, client_ip: Optional[str] = None) -> list[DnsThreatEvent]:
+    async def list_dns_threats(self, limit: int = 100, client_ip: str | None = None) -> list[DnsThreatEvent]:
         if client_ip:
             cursor = await self.conn.execute(
                 "SELECT * FROM dns_threat_events WHERE client_ip = ? ORDER BY ts DESC LIMIT ?",
@@ -774,7 +765,7 @@ class NetLensRepository:
         ]
 
     async def count_dns_threats_recent(self, client_ip: str, minutes: int = 15) -> int:
-        cutoff = (datetime.now(timezone.utc) - timedelta(minutes=minutes)).isoformat()
+        cutoff = (datetime.now(UTC) - timedelta(minutes=minutes)).isoformat()
         cursor = await self.conn.execute(
             "SELECT COUNT(*) AS cnt FROM dns_threat_events WHERE client_ip = ? AND ts >= ?",
             (client_ip, cutoff),
@@ -783,7 +774,7 @@ class NetLensRepository:
         return int(row["cnt"]) if row else 0
 
     async def get_dns_threat_stats_24h(self) -> tuple[int, list[dict], list[dict]]:
-        cutoff = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
+        cutoff = (datetime.now(UTC) - timedelta(hours=24)).isoformat()
         c_tot = await self.conn.execute("SELECT COUNT(*) AS cnt FROM dns_threat_events WHERE ts >= ?", (cutoff,))
         total = int((await c_tot.fetchone())["cnt"])
         c_cli = await self.conn.execute(

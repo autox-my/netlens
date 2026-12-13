@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 
 import httpx
 import pytest
@@ -40,9 +40,8 @@ def test_port_drift_classification_and_baseline() -> None:
     assert high_burst is not None and high_burst[0] == AlertSeverity.HIGH
 
 
-@pytest.mark.asyncio
 async def test_webhook_notifier_dedupe_and_graceful_noop() -> None:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     high_alert = SecurityAlert(
         ts=now,
         severity=AlertSeverity.HIGH,
@@ -78,13 +77,12 @@ async def test_webhook_notifier_dedupe_and_graceful_noop() -> None:
     assert notifier.should_send(high_alert, now_mono=1901.0) is True
 
 
-@pytest.mark.asyncio
 async def test_mcp_security_tools_read_only() -> None:
     cfg = Settings(db_path=":memory:", enable_collectors=False, mcp_token="sec-token")
     app = create_app(cfg)
     async with app.router.lifespan_context(app):
         repo = app.state.repo
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         await repo.upsert_device("bc:24:11:b0:9a:ea", "192.168.0.109", "adguard", "Proxmox VE", now, "Proxmox LXC", [22, 53, 2375])
         await repo.upsert_open_alert(
             SecurityAlert(
@@ -139,9 +137,8 @@ async def test_mcp_security_tools_read_only() -> None:
             assert approve.json()["approved_ports"] == [22, 53, 2375]
 
 
-@pytest.mark.asyncio
 async def test_security_scanner_and_syslog_indicator(monkeypatch: pytest.MonkeyPatch) -> None:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     entry = SyslogEntry(ts=now, source_ip="192.168.0.1", severity="warning", module="TR069", message="authentication failed from WAN")
     res = evaluate_syslog_security(entry)
     assert res is not None and res[0] == AlertSeverity.HIGH

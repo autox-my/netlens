@@ -27,7 +27,6 @@ class Settings(BaseSettings):
     probe_interval_sec: float = Field(default=1.0, ge=0.2, le=60.0)
     probe_timeout_sec: float = Field(default=1.5, ge=0.2, le=10.0)
 
-    subnet: str = "192.168.1.0/24"
     scan_interval_sec: float = Field(default=60.0, ge=10.0, le=3600.0)
 
     syslog_enabled: bool = True

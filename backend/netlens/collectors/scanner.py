@@ -6,8 +6,7 @@ import asyncio
 import logging
 import re
 import socket
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import datetime, UTC
 
 from netlens.storage.repository import NetLensRepository
 
@@ -108,7 +107,7 @@ DOMAIN_SIGNATURES: tuple[tuple[str, str], ...] = (
 )
 
 
-def classify_from_domains(domains: list[str]) -> Optional[str]:
+def classify_from_domains(domains: list[str]) -> str | None:
     """Infer IoT/device category from recent queried DNS domains."""
     joined = " ".join(d.lower() for d in domains)
     for needle, label in DOMAIN_SIGNATURES:
@@ -138,7 +137,7 @@ def parse_ip_neigh_output(output: str) -> list[tuple[str, str, str]]:
     return found
 
 
-async def _run_cmd(cmd: list[str], timeout_sec: float = 15.0) -> Optional[str]:
+async def _run_cmd(cmd: list[str], timeout_sec: float = 15.0) -> str | None:
     try:
         proc = await asyncio.create_subprocess_exec(
             *cmd,
@@ -149,11 +148,11 @@ async def _run_cmd(cmd: list[str], timeout_sec: float = 15.0) -> Optional[str]:
         if proc.returncode != 0:
             return None
         return stdout.decode("utf-8", errors="ignore")
-    except (asyncio.TimeoutError, OSError):
+    except (TimeoutError, OSError):
         return None
 
 
-async def _reverse_dns(ip: str) -> Optional[str]:
+async def _reverse_dns(ip: str) -> str | None:
     loop = asyncio.get_running_loop()
     try:
         name, _, _ = await asyncio.wait_for(loop.run_in_executor(None, socket.gethostbyaddr, ip), timeout=0.5)
@@ -162,13 +161,13 @@ async def _reverse_dns(ip: str) -> Optional[str]:
         return None
 
 
-async def _check_port(ip: str, port: int, timeout_sec: float = 0.2) -> Optional[int]:
+async def _check_port(ip: str, port: int, timeout_sec: float = 0.2) -> int | None:
     try:
         _, writer = await asyncio.wait_for(asyncio.open_connection(ip, port), timeout=timeout_sec)
         writer.close()
         await writer.wait_closed()
         return port
-    except (asyncio.TimeoutError, OSError):
+    except (TimeoutError, OSError):
         return None
 
 
@@ -186,11 +185,8 @@ class LanScannerWorker:
         self.interval_sec = interval_sec
         self._stop = asyncio.Event()
 
-    def stop(self) -> None:
-        self._stop.set()
-
     async def scan_once(self) -> int:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         discovered: dict[str, tuple[str, str]] = {}
 
         arp_out = await _run_cmd(["arp-scan", "--localnet", "--retry=1", "--timeout=300"])
@@ -231,5 +227,5 @@ class LanScannerWorker:
                 logger.exception("Error during LAN scan")
             try:
                 await asyncio.wait_for(self._stop.wait(), timeout=self.interval_sec)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 pass

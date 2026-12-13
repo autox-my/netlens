@@ -3,22 +3,22 @@
 from __future__ import annotations
 
 from datetime import datetime
-from enum import Enum
-from typing import Any, Optional
+from enum import StrEnum
+from typing import Any
 
 from pydantic import BaseModel, Field
 
 from netlens.domain.privacy import is_randomized_mac
 
 
-class HopRole(str, Enum):
+class HopRole(StrEnum):
     ROUTER = "router"
     ISP = "isp"
     WAN = "wan"
     DNS = "dns"
 
 
-class RootCause(str, Enum):
+class RootCause(StrEnum):
     ROUTER = "router"
     ISP = "isp"
     WAN = "wan"
@@ -26,7 +26,7 @@ class RootCause(str, Enum):
     DEGRADED = "degraded"
 
 
-class IncidentStatus(str, Enum):
+class IncidentStatus(StrEnum):
     OPEN = "open"
     RESOLVED = "resolved"
 
@@ -43,7 +43,7 @@ class HopTarget(BaseModel):
 class ProbeSample(BaseModel):
     ts: datetime
     hop_id: int
-    rtt_ms: Optional[float] = None
+    rtt_ms: float | None = None
     success: bool
     probe_type: str = "icmp"
 
@@ -54,20 +54,20 @@ class HopSnapshot(BaseModel):
     label: str
     host: str
     order_idx: int
-    last_rtt_ms: Optional[float] = None
-    median_rtt_ms: Optional[float] = None
-    p95_rtt_ms: Optional[float] = None
-    jitter_ms: Optional[float] = None
+    last_rtt_ms: float | None = None
+    median_rtt_ms: float | None = None
+    p95_rtt_ms: float | None = None
+    jitter_ms: float | None = None
     loss_pct: float = 0.0
-    delta_ms: Optional[float] = None
+    delta_ms: float | None = None
     status: str = "healthy"
     sample_count: int = 0
 
 
 class Incident(BaseModel):
-    id: Optional[int] = None
+    id: int | None = None
     started_at: datetime
-    ended_at: Optional[datetime] = None
+    ended_at: datetime | None = None
     status: IncidentStatus = IncidentStatus.OPEN
     root_cause: RootCause
     summary: str
@@ -80,8 +80,8 @@ class Incident(BaseModel):
 class DeviceRecord(BaseModel):
     mac: str
     ip: str
-    hostname: Optional[str] = None
-    custom_name: Optional[str] = None
+    hostname: str | None = None
+    custom_name: str | None = None
     vendor: str = "Unknown"
     device_type: str = "Unknown"
     open_ports: list[int] = Field(default_factory=list)
@@ -98,28 +98,28 @@ class DeviceRecord(BaseModel):
         self.randomized_mac = is_randomized_mac(self.mac)
 
 
-class AlertSeverity(str, Enum):
+class AlertSeverity(StrEnum):
     INFO = "info"
     MEDIUM = "medium"
     HIGH = "high"
     CRITICAL = "critical"
 
 
-class AlertCategory(str, Enum):
+class AlertCategory(StrEnum):
     ROGUE_DEVICE = "rogue_device"
     PORT_DRIFT = "port_drift"
     DNS_THREAT = "dns_threat"
     ROUTER_SYSLOG = "router_syslog"
 
 
-class AlertStatus(str, Enum):
+class AlertStatus(StrEnum):
     OPEN = "open"
     ACKED = "acked"
     RESOLVED = "resolved"
 
 
 class SecurityAlert(BaseModel):
-    id: Optional[int] = None
+    id: int | None = None
     ts: datetime
     severity: AlertSeverity
     category: AlertCategory
@@ -128,11 +128,11 @@ class SecurityAlert(BaseModel):
     title: str
     detail: str
     status: AlertStatus = AlertStatus.OPEN
-    acked_at: Optional[datetime] = None
+    acked_at: datetime | None = None
 
 
 class DnsThreatEvent(BaseModel):
-    id: Optional[int] = None
+    id: int | None = None
     ts: datetime
     client_ip: str
     domain: str
@@ -154,7 +154,7 @@ class SecurityOverviewResponse(BaseModel):
 
 
 class SyslogEntry(BaseModel):
-    id: Optional[int] = None
+    id: int | None = None
     ts: datetime
     source_ip: str
     severity: str
@@ -165,13 +165,13 @@ class SyslogEntry(BaseModel):
 class AdGuardSnapshot(BaseModel):
     available: bool = False
     dns_reachable: bool = False
-    dns_probe_ms: Optional[float] = None
+    dns_probe_ms: float | None = None
     queries_24h: int = 0
     blocked_24h: int = 0
     blocked_pct: float = 0.0
     avg_processing_ms: float = 0.0
     upstream_mode: str = ""
-    updated_at: Optional[datetime] = None
+    updated_at: datetime | None = None
 
 
 class NetworkHealthPulse(BaseModel):
@@ -181,12 +181,12 @@ class NetworkHealthPulse(BaseModel):
     path_score: int
     performance_score: int
     security_score: int
-    bufferbloat_grade: Optional[str] = None
-    security_grade: Optional[str] = None
+    bufferbloat_grade: str | None = None
+    security_grade: str | None = None
     summary: str
     next_action_label: str
     next_action_target: str
-    clean_since: Optional[datetime] = None
+    clean_since: datetime | None = None
     all_clear: bool = False
 
 
@@ -203,12 +203,12 @@ class DiagnosticExplanation(BaseModel):
 class OverviewResponse(BaseModel):
     overall_status: str
     uptime_pct_24h: float
-    active_incident: Optional[Incident] = None
+    active_incident: Incident | None = None
     hops: list[HopSnapshot]
     online_devices: int
     total_devices: int = 0
     unknown_devices: int
     syslog_count_24h: int
     adguard: AdGuardSnapshot
-    pulse: Optional[NetworkHealthPulse] = None
+    pulse: NetworkHealthPulse | None = None
     updated_at: datetime

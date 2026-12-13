@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import re
-from typing import Optional
 
 from netlens.domain.models import AlertSeverity, SyslogEntry
 
@@ -25,7 +24,7 @@ SYSLOG_SECURITY_RE = re.compile(
 def diff_port_baseline(
     current_ports: list[int],
     approved_ports: list[int],
-) -> tuple[list[int], Optional[AlertSeverity]]:
+) -> tuple[list[int], AlertSeverity | None]:
     """Return (unexpected_ports, severity) comparing current open ports to approved baseline."""
     unexpected = sorted(set(current_ports) - set(approved_ports))
     if not unexpected:
@@ -43,7 +42,7 @@ def evaluate_dns_burst(
     blocked_count_15m: int,
     threshold: int = 60,
     high_threshold: int = 150,
-) -> Optional[tuple[AlertSeverity, str, str]]:
+) -> tuple[AlertSeverity, str, str] | None:
     """Return (severity, title, detail) if a client's recent blocked DNS count exceeds threshold."""
     if blocked_count_15m < threshold:
         return None
@@ -53,7 +52,7 @@ def evaluate_dns_burst(
     return sev, title, detail
 
 
-def evaluate_syslog_security(entry: SyslogEntry) -> Optional[tuple[AlertSeverity, str]]:
+def evaluate_syslog_security(entry: SyslogEntry) -> tuple[AlertSeverity, str] | None:
     """Return (severity, title) if a router syslog message matches a security indicator."""
     if SYSLOG_SECURITY_RE.search(entry.message):
         return AlertSeverity.HIGH, f"Router security event ({entry.module})"

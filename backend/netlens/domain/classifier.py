@@ -5,7 +5,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from statistics import median
-from typing import Optional
 
 from netlens.domain.models import (
     HopRole,
@@ -21,7 +20,7 @@ from netlens.domain.models import (
 def compute_hop_snapshot(
     target: HopTarget,
     samples: list[ProbeSample],
-    prev_median_ms: Optional[float] = None,
+    prev_median_ms: float | None = None,
 ) -> HopSnapshot:
     """Compute latency, jitter, loss, and link delta for a single hop."""
     if not samples:
@@ -39,10 +38,10 @@ def compute_hop_snapshot(
     loss_pct = round(((total - len(rtts)) / total) * 100.0, 2)
     last_rtt = samples[-1].rtt_ms if samples[-1].success else None
 
-    med_rtt: Optional[float] = None
-    p95_rtt: Optional[float] = None
-    jitter: Optional[float] = None
-    delta: Optional[float] = None
+    med_rtt: float | None = None
+    p95_rtt: float | None = None
+    jitter: float | None = None
+    delta: float | None = None
 
     if rtts:
         sorted_rtts = sorted(rtts)
@@ -75,7 +74,7 @@ def compute_hop_snapshot(
     )
 
 
-def _hop_status(loss_pct: float, med_rtt: Optional[float], role: HopRole) -> str:
+def _hop_status(loss_pct: float, med_rtt: float | None, role: HopRole) -> str:
     if loss_pct >= 50.0 or med_rtt is None:
         return "down"
     if loss_pct >= 5.0:
@@ -95,8 +94,8 @@ class OutageClassifier:
     flap_merge_window_sec: int = 90
     _consecutive_fail_ticks: int = 0
     _consecutive_ok_ticks: int = 0
-    _active: Optional[Incident] = None
-    _last_resolved: Optional[Incident] = None
+    _active: Incident | None = None
+    _last_resolved: Incident | None = None
     _last_failed_roles: set[HopRole] = field(default_factory=set)
 
     def evaluate_tick(
@@ -104,7 +103,7 @@ class OutageClassifier:
         ts: datetime,
         targets: list[HopTarget],
         tick_results: dict[int, bool],
-    ) -> tuple[Optional[Incident], Optional[Incident]]:
+    ) -> tuple[Incident | None, Incident | None]:
         """Evaluate one probe tick across all hops.
 
         Returns (opened_or_updated_incident, newly_resolved_incident).
@@ -121,7 +120,7 @@ class OutageClassifier:
         ts: datetime,
         cause: RootCause,
         failed_targets: list[HopTarget],
-    ) -> tuple[Optional[Incident], Optional[Incident]]:
+    ) -> tuple[Incident | None, Incident | None]:
         self._consecutive_fail_ticks += 1
         self._consecutive_ok_ticks = 0
         affected = [t.label for t in failed_targets]
@@ -166,7 +165,7 @@ class OutageClassifier:
     def _handle_recovery(
         self,
         ts: datetime,
-    ) -> tuple[Optional[Incident], Optional[Incident]]:
+    ) -> tuple[Incident | None, Incident | None]:
         self._consecutive_fail_ticks = 0
         if self._active is None:
             return None, None
@@ -188,7 +187,7 @@ class OutageClassifier:
 def _attribute_cause(
     targets: list[HopTarget],
     failed_targets: list[HopTarget],
-) -> Optional[RootCause]:
+) -> RootCause | None:
     if not failed_targets:
         return None
     failed_roles = {t.role for t in failed_targets}

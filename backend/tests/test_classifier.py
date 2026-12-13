@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 
 from netlens.domain.classifier import OutageClassifier, compute_hop_snapshot
 from netlens.domain.models import HopRole, HopTarget, IncidentStatus, ProbeSample, RootCause
@@ -18,7 +18,7 @@ def _targets() -> list[HopTarget]:
 
 def test_compute_hop_snapshot_metrics() -> None:
     target = _targets()[1]
-    base = datetime(2026, 11, 26, 10, 0, 0, tzinfo=timezone.utc)
+    base = datetime(2026, 11, 26, 10, 0, 0, tzinfo=UTC)
     samples = [
         ProbeSample(ts=base, hop_id=2, rtt_ms=4.0, success=True),
         ProbeSample(ts=base + timedelta(seconds=1), hop_id=2, rtt_ms=6.0, success=True),
@@ -36,7 +36,7 @@ def test_compute_hop_snapshot_metrics() -> None:
 def test_classifies_router_outage_and_groups_flaps() -> None:
     targets = _targets()
     clf = OutageClassifier(failure_threshold=3, recovery_threshold=3, flap_merge_window_sec=60)
-    t0 = datetime(2026, 11, 26, 15, 44, 0, tzinfo=timezone.utc)
+    t0 = datetime(2026, 11, 26, 15, 44, 0, tzinfo=UTC)
 
     # 3 consecutive router failures open a ROUTER incident within 3s (<= 5s)
     active = None
@@ -67,7 +67,7 @@ def test_classifies_router_outage_and_groups_flaps() -> None:
 def test_classifies_isp_vs_wan_outage() -> None:
     targets = _targets()
     clf = OutageClassifier(failure_threshold=2, recovery_threshold=2)
-    t0 = datetime(2026, 11, 26, 16, 0, 0, tzinfo=timezone.utc)
+    t0 = datetime(2026, 11, 26, 16, 0, 0, tzinfo=UTC)
 
     # Router OK, ISP down -> ISP cause
     for sec in range(2):

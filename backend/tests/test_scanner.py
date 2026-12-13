@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 
-import pytest
 
 from netlens.collectors.scanner import classify_device, classify_from_domains, lookup_oui_vendor, parse_arp_scan_output, parse_ip_neigh_output
-from netlens.storage.repository import NetLensRepository, _is_safe_test_db
+from netlens.storage.repository import NetLensRepository
+
+
+def _is_safe_test_db(db_path: str) -> bool:
+    lowered = db_path.lower()
+    if lowered == ":memory:":
+        return True
+    return "_test" in lowered and "production" not in lowered and "/var/lib/netlens" not in lowered
 
 
 def test_oui_and_parsers() -> None:
@@ -33,14 +39,13 @@ def test_oui_and_parsers() -> None:
     assert neigh[0] == ("192.168.0.42", "c8:ff:bf:01:62:34", "Intel / MiniPC")
 
 
-@pytest.mark.asyncio
 async def test_discovers_new_device_and_preserves_trust_state() -> None:
     db_path = ":memory:"
     assert _is_safe_test_db(db_path)
     repo = NetLensRepository(db_path)
     await repo.connect()
     try:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         dev = await repo.upsert_device("08:4f:66:91:4d:85", "192.168.0.1", "router.lan", "Skyworth (Router)", now)
         assert dev.trusted is False
         assert dev.is_online is True

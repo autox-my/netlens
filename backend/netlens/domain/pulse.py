@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import datetime, UTC
 
 from netlens.domain.audit import SecurityAuditReport
 from netlens.domain.models import (
@@ -48,7 +47,7 @@ def _score_path_stability(
     overall_status: str,
     uptime_pct_24h: float,
     hops: list[HopSnapshot],
-    active_incident: Optional[Incident],
+    active_incident: Incident | None,
 ) -> int:
     score = uptime_pct_24h
     if active_incident is not None or overall_status == "outage":
@@ -67,9 +66,9 @@ def _score_path_stability(
 
 
 def _score_performance(
-    latest_opt: Optional[OptimizationReport],
+    latest_opt: OptimizationReport | None,
     adguard: AdGuardSnapshot,
-) -> tuple[int, Optional[str]]:
+) -> tuple[int, str | None]:
     if latest_opt is not None:
         grade = latest_opt.bufferbloat.grade
         base = float(_BUFFERBLOAT_SCORES.get(grade, 75))
@@ -85,13 +84,13 @@ def _score_performance(
 
 
 def _score_security(
-    audit: Optional[SecurityAuditReport],
+    audit: SecurityAuditReport | None,
     open_high_crit: int,
     port_drift_hosts: int,
-) -> tuple[int, Optional[str]]:
+) -> tuple[int, str | None]:
     if audit is not None:
         base = float(audit.score)
-        grade: Optional[str] = audit.grade
+        grade: str | None = audit.grade
     else:
         base = 85.0
         grade = None
@@ -103,11 +102,11 @@ def _score_security(
 
 def _choose_next_action(
     *,
-    active_incident: Optional[Incident],
+    active_incident: Incident | None,
     open_high_crit: int,
     port_drift_hosts: int,
     untrusted_devices: int,
-    bufferbloat_grade: Optional[str],
+    bufferbloat_grade: str | None,
     degraded_hops: list[HopSnapshot],
 ) -> tuple[str, str]:
     if active_incident is not None:
@@ -129,7 +128,7 @@ def _choose_next_action(
 
 def _build_pulse_summary(
     *,
-    active_incident: Optional[Incident],
+    active_incident: Incident | None,
     open_high_crit: int,
     port_drift_hosts: int,
     degraded_hops: list[HopSnapshot],
@@ -156,18 +155,18 @@ def compute_network_health_pulse(
     overall_status: str,
     uptime_pct_24h: float,
     hops: list[HopSnapshot],
-    active_incident: Optional[Incident],
-    last_resolved_incident: Optional[Incident],
+    active_incident: Incident | None,
+    last_resolved_incident: Incident | None,
     adguard: AdGuardSnapshot,
-    latest_opt: Optional[OptimizationReport],
-    audit: Optional[SecurityAuditReport],
+    latest_opt: OptimizationReport | None,
+    audit: SecurityAuditReport | None,
     open_high_crit: int,
     port_drift_hosts: int,
     untrusted_devices: int,
-    now: Optional[datetime] = None,
+    now: datetime | None = None,
 ) -> NetworkHealthPulse:
     """Compute NetLens's 0-100 composite Network Health Pulse."""
-    ts = now or datetime.now(timezone.utc)
+    ts = now or datetime.now(UTC)
     path_score = _score_path_stability(overall_status, uptime_pct_24h, hops, active_incident)
     perf_score, bloat_grade = _score_performance(latest_opt, adguard)
     sec_score, sec_grade = _score_security(audit, open_high_crit, port_drift_hosts)
@@ -195,7 +194,7 @@ def compute_network_health_pulse(
         uptime_pct_24h=uptime_pct_24h,
     )
     all_clear = active_incident is None and open_high_crit == 0 and port_drift_hosts == 0
-    clean_since: Optional[datetime] = None
+    clean_since: datetime | None = None
     if all_clear:
         if last_resolved_incident and last_resolved_incident.ended_at:
             clean_since = last_resolved_incident.ended_at
@@ -223,15 +222,15 @@ def build_diagnostic_explanation(
     *,
     pulse: NetworkHealthPulse,
     hops: list[HopSnapshot],
-    active_incident: Optional[Incident],
+    active_incident: Incident | None,
     adguard: AdGuardSnapshot,
     recent_syslogs: list[SyslogEntry],
     hours: int = 24,
     mask: bool = True,
-    now: Optional[datetime] = None,
+    now: datetime | None = None,
 ) -> DiagnosticExplanation:
     """Build a deterministic read-only forensic summary for the inline AI/MCP trigger."""
-    ts = now or datetime.now(timezone.utc)
+    ts = now or datetime.now(UTC)
     findings: list[str] = []
 
     wan_hops = [h for h in hops if h.role not in {HopRole.ROUTER, HopRole.ISP} and h.median_rtt_ms is not None]

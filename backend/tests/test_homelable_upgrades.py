@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 
 import httpx
 import pytest
@@ -32,7 +32,6 @@ def test_http_signatures_and_pve_parser() -> None:
     assert guests[1].maxmem_mb == 512
 
 
-@pytest.mark.asyncio
 async def test_mcp_annotations_pve_endpoint_and_inventory_markdown(monkeypatch: pytest.MonkeyPatch) -> None:
     orig_get = httpx.AsyncClient.get
 
@@ -65,7 +64,7 @@ async def test_mcp_annotations_pve_endpoint_and_inventory_markdown(monkeypatch: 
     )
     app = create_app(cfg)
     async with app.router.lifespan_context(app):
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         await app.state.repo.upsert_device(
             mac="bc:24:11:aa:bb:cc",
             ip="192.168.0.109",

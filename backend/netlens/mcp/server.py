@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import hmac
 import json
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import APIRouter, Header, HTTPException, Request, Response
 from pydantic import BaseModel, Field
@@ -107,12 +107,12 @@ TOOLS_MANIFEST = [{**tool, "annotations": READ_ONLY_ANNOTATIONS} for tool in _RA
 
 class JsonRpcRequest(BaseModel):
     jsonrpc: str = "2.0"
-    id: Optional[Any] = None
+    id: Any | None = None
     method: str
     params: dict[str, Any] = Field(default_factory=dict)
 
 
-def _verify_bearer(authorization: Optional[str], expected_token: str) -> None:
+def _verify_bearer(authorization: str | None, expected_token: str) -> None:
     if not expected_token:
         raise HTTPException(status_code=503, detail="MCP endpoint disabled: NETLENS_MCP_TOKEN not configured")
     if not authorization or not authorization.startswith("Bearer "):
@@ -177,7 +177,7 @@ def build_mcp_router() -> APIRouter:
     async def mcp_endpoint(
         payload: JsonRpcRequest,
         request: Request,
-        authorization: Optional[str] = Header(default=None),
+        authorization: str | None = Header(default=None),
     ) -> Any:
         settings = request.app.state.settings
         _verify_bearer(authorization, settings.mcp_token)

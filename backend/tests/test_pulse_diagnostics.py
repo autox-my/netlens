@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
-import pytest
-from fastapi.testclient import TestClient
+import httpx
 
 from netlens.main import create_app
 from netlens.config import Settings
@@ -42,7 +41,7 @@ def _hop(role: HopRole, label: str, host: str, median: float, loss: float = 0.0,
 
 def _opt(grade: str = "A+") -> OptimizationReport:
     return OptimizationReport(
-        ts=datetime.now(timezone.utc),
+        ts=datetime.now(UTC),
         bufferbloat=BufferbloatResult(
             grade=grade,
             idle_rtt_ms=4.0,
@@ -65,12 +64,12 @@ def _audit(grade: str = "A", score: int = 96) -> SecurityAuditReport:
         warnings=0,
         failed=0,
         checks=[],
-        generated_at=datetime.now(timezone.utc),
+        generated_at=datetime.now(UTC),
     )
 
 
 def test_pulse_all_clear_nominal():
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     hops = [
         _hop(HopRole.ROUTER, "Router", "192.168.1.1", 0.4),
         _hop(HopRole.ISP, "ISP Gateway", "10.0.0.1", 2.5),
@@ -99,7 +98,7 @@ def test_pulse_all_clear_nominal():
 
 
 def test_pulse_active_outage_is_at_risk():
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     inc = Incident(
         id=1,
         started_at=now - timedelta(minutes=3),
@@ -135,7 +134,7 @@ def test_pulse_active_outage_is_at_risk():
 
 
 def test_pulse_unmeasured_bufferbloat_prompts_test():
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     hops = [_hop(HopRole.ROUTER, "Router", "192.168.1.1", 0.4)]
     pulse = compute_network_health_pulse(
         overall_status="healthy",
@@ -155,26 +154,28 @@ def test_pulse_unmeasured_bufferbloat_prompts_test():
     assert pulse.next_action_target == "optimize"
 
 
-def test_network_health_pulse_and_readonly_explain(tmp_path):
+async def test_network_health_pulse_and_readonly_explain(tmp_path):
     settings = Settings(
         db_path=str(tmp_path / "netlens_pulse.db"),
         enable_collectors=False,
         mcp_token="test-mcp-token",
     )
     app = create_app(settings)
-    with TestClient(app) as client:
-        ov = client.get("/api/overview")
-        assert ov.status_code == 200
-        body = ov.json()
-        assert "pulse" in body and body["pulse"] is not None
-        assert 0 <= body["pulse"]["score"] <= 100
-        assert body["pulse"]["grade"] in {"A", "B", "C", "D", "F"}
-        assert "next_action_label" in body["pulse"]
+    async with app.router.lifespan_context(app):
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            ov = await client.get("/api/overview")
+            assert ov.status_code == 200
+            body = ov.json()
+            assert "pulse" in body and body["pulse"] is not None
+            assert 0 <= body["pulse"]["score"] <= 100
+            assert body["pulse"]["grade"] in {"A", "B", "C", "D", "F"}
+            assert "next_action_label" in body["pulse"]
 
-        exp = client.get("/api/diagnostics/explain?hours=24&mask=true")
-        assert exp.status_code == 200
-        ebody = exp.json()
-        assert ebody["masked"] is True
-        assert isinstance(ebody["headline"], str) and len(ebody["headline"]) > 0
-        assert isinstance(ebody["findings"], list) and len(ebody["findings"]) >= 1
-        assert "mcp_prompt" in ebody and len(ebody["mcp_prompt"]) > 0
+            exp = await client.get("/api/diagnostics/explain?hours=24&mask=true")
+            assert exp.status_code == 200
+            ebody = exp.json()
+            assert ebody["masked"] is True
+            assert isinstance(ebody["headline"], str) and len(ebody["headline"]) > 0
+            assert isinstance(ebody["findings"], list) and len(ebody["findings"]) >= 1
+            assert "mcp_prompt" in ebody and len(ebody["mcp_prompt"]) > 0

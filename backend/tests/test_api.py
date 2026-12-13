@@ -3,17 +3,15 @@
 from __future__ import annotations
 
 import time
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 
 import httpx
-import pytest
 
 from netlens.config import Settings
 from netlens.domain.models import ProbeSample, SyslogEntry
 from netlens.main import create_app
 
 
-@pytest.mark.asyncio
 async def test_health_endpoint_fast() -> None:
     cfg = Settings(db_path=":memory:", enable_collectors=False, mcp_token="test-token")
     app = create_app(cfg)
@@ -28,13 +26,12 @@ async def test_health_endpoint_fast() -> None:
             assert elapsed < 0.2
 
 
-@pytest.mark.asyncio
 async def test_overview_dossier_devices_and_syslog() -> None:
     cfg = Settings(db_path=":memory:", enable_collectors=False, mcp_token="test-token")
     app = create_app(cfg)
     async with app.router.lifespan_context(app):
         repo = app.state.repo
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         hops = await repo.list_hops()
         await repo.insert_samples([ProbeSample(ts=now, hop_id=hops[0].id, rtt_ms=1.2, success=True)])
         await repo.upsert_device("bc:24:11:b0:9a:ea", "192.168.0.109", "adguard.lan", "Proxmox VE", now)

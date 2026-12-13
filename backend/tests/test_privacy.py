@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 
 import httpx
 import pytest
@@ -100,7 +100,6 @@ def test_privacy_protocol_parsers() -> None:
     assert _parse_upnp_entry("<invalid") is None
 
 
-@pytest.mark.asyncio
 async def test_privacy_collectors_and_rest_integration(monkeypatch: pytest.MonkeyPatch) -> None:
     async def fake_query_dns(host: str, domain: str, timeout_sec: float = 2.0) -> str:
         return "172.68.10.1"
@@ -124,7 +123,7 @@ async def test_privacy_collectors_and_rest_integration(monkeypatch: pytest.Monke
     cfg = Settings(db_path=":memory:", enable_collectors=False, isp_hop_ip="93.184.216.34")
     app = create_app(cfg)
     async with app.router.lifespan_context(app):
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         await app.state.repo.upsert_device(
             mac="f2:9e:79:db:02:09",
             ip="192.168.0.180",
@@ -150,7 +149,7 @@ async def test_privacy_collectors_and_rest_integration(monkeypatch: pytest.Monke
 
 
 def test_audit_with_privacy_pass_and_warn() -> None:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     devs = [
         DeviceRecord(
             mac="bc:2b:02:bb:a5:f5",

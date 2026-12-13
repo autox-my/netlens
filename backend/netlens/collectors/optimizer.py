@@ -7,10 +7,9 @@ import logging
 import platform
 import shutil
 import time
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 from statistics import median
-from typing import Optional
 
 import httpx
 
@@ -82,7 +81,7 @@ async def _ping_df(host: str, payload_bytes: int) -> bool:
         )
         await asyncio.wait_for(proc.communicate(), timeout=2.0)
         return proc.returncode == 0
-    except (asyncio.TimeoutError, OSError):
+    except (TimeoutError, OSError):
         return False
 
 
@@ -122,8 +121,8 @@ async def run_bufferbloat_test(probe_target: str = "1.1.1.1") -> BufferbloatResu
                 loaded_rtts.append(rtt)
             await asyncio.sleep(0.2)
 
-    down_mbps: Optional[float] = None
-    up_mbps: Optional[float] = None
+    down_mbps: float | None = None
+    up_mbps: float | None = None
     probe_task = asyncio.create_task(probe_under_load())
     try:
         limits = httpx.Limits(max_connections=8, max_keepalive_connections=8)
@@ -186,7 +185,7 @@ async def run_bufferbloat_test(probe_target: str = "1.1.1.1") -> BufferbloatResu
     )
 
 
-def detect_wifi_interface(configured_iface: str = "") -> Optional[str]:
+def detect_wifi_interface(configured_iface: str = "") -> str | None:
     """Return configured or auto-detected Linux wireless interface name, or None."""
     if configured_iface.strip():
         return configured_iface.strip()
@@ -199,7 +198,7 @@ def detect_wifi_interface(configured_iface: str = "") -> Optional[str]:
     return None
 
 
-async def _fetch_remote_wifi_scan(scan_url: str, scan_token: str) -> Optional[tuple[str, str]]:
+async def _fetch_remote_wifi_scan(scan_url: str, scan_token: str) -> tuple[str, str] | None:
     """Call optional on-demand host Wi-Fi scan helper (e.g. Proxmox host wlp4s0)."""
     headers = {"Authorization": f"Bearer {scan_token}"} if scan_token else {}
     try:
@@ -218,7 +217,7 @@ async def _fetch_remote_wifi_scan(scan_url: str, scan_token: str) -> Optional[tu
 
 async def run_wifi_analysis(
     configured_iface: str = "",
-    syslog_messages: Optional[list[str]] = None,
+    syslog_messages: list[str] | None = None,
     steer_events_24h: int = 0,
     wifi_scan_url: str = "",
     wifi_scan_token: str = "",
@@ -243,7 +242,7 @@ async def run_wifi_analysis(
                     raw_iw_output=stdout.decode("utf-8", errors="ignore"),
                     steer_events_24h=steer_events_24h,
                 )
-        except (asyncio.TimeoutError, OSError) as exc:
+        except (TimeoutError, OSError) as exc:
             logger.warning("Wi-Fi RF scan on %s failed, falling back: %s", iface, exc)
 
     if wifi_scan_url.strip():
@@ -263,10 +262,10 @@ async def execute_optimization_suite(
     adguard_host: str = "",
     wifi_steer_events_24h: int = 0,
     wifi_interface: str = "",
-    wifi_syslog_messages: Optional[list[str]] = None,
+    wifi_syslog_messages: list[str] | None = None,
     wifi_scan_url: str = "",
     wifi_scan_token: str = "",
-    wifi_steer_events_60m: Optional[int] = None,
+    wifi_steer_events_60m: int | None = None,
     adguard_upstream_mode: str = "",
 ) -> OptimizationReport:
     """Run DNS benchmark, Path MTU probe, Wi-Fi channel analysis, and Bufferbloat/Speedtest."""
@@ -290,7 +289,7 @@ async def execute_optimization_suite(
         adguard_upstream_mode=adguard_upstream_mode,
     )
     return OptimizationReport(
-        ts=datetime.now(timezone.utc),
+        ts=datetime.now(UTC),
         bufferbloat=bb_result,
         dns_benchmarks=dns_results,
         mtu=mtu_result,

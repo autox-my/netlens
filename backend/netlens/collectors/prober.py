@@ -7,8 +7,8 @@ import logging
 import platform
 import re
 import time
-from datetime import datetime, timezone
-from typing import Callable, Optional
+from datetime import datetime, UTC
+from collections.abc import Callable
 
 from netlens.domain.classifier import OutageClassifier
 from netlens.domain.models import HopTarget, ProbeSample
@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 RTT_RE = re.compile(r"time[=<]\s*([0-9.]+)\s*ms", re.IGNORECASE)
 
 
-async def probe_icmp(host: str, timeout_sec: float = 1.5) -> tuple[bool, Optional[float]]:
+async def probe_icmp(host: str, timeout_sec: float = 1.5) -> tuple[bool, float | None]:
     """Run a single non-blocking ICMP ping and parse RTT in ms."""
     is_mac = platform.system() == "Darwin"
     timeout_flag = ["-W", str(int(timeout_sec * 1000))] if is_mac else ["-W", str(max(1, int(timeout_sec)))]
@@ -36,11 +36,11 @@ async def probe_icmp(host: str, timeout_sec: float = 1.5) -> tuple[bool, Optiona
         if match:
             return True, float(match.group(1))
         return True, 0.5
-    except (asyncio.TimeoutError, OSError):
+    except (TimeoutError, OSError):
         return False, None
 
 
-async def probe_tcp(host: str, port: int = 443, timeout_sec: float = 1.5) -> tuple[bool, Optional[float]]:
+async def probe_tcp(host: str, port: int = 443, timeout_sec: float = 1.5) -> tuple[bool, float | None]:
     """Fallback async TCP connect probe."""
     start = time.perf_counter()
     try:
@@ -49,7 +49,7 @@ async def probe_tcp(host: str, port: int = 443, timeout_sec: float = 1.5) -> tup
         writer.close()
         await writer.wait_closed()
         return True, round(rtt_ms, 2)
-    except (asyncio.TimeoutError, OSError):
+    except (TimeoutError, OSError):
         return False, None
 
 
@@ -62,7 +62,7 @@ class HopProberWorker:
         classifier: OutageClassifier,
         interval_sec: float = 1.0,
         timeout_sec: float = 1.5,
-        on_tick: Optional[Callable[[], None]] = None,
+        on_tick: Callable[[], None] | None = None,
     ) -> None:
         self.repo = repo
         self.classifier = classifier
@@ -72,14 +72,11 @@ class HopProberWorker:
         self._stop = asyncio.Event()
         self._tick_count = 0
 
-    def stop(self) -> None:
-        self._stop.set()
-
     async def run_once(self) -> list[ProbeSample]:
         targets = await self.repo.list_hops()
         if not targets:
             return []
-        ts = datetime.now(timezone.utc)
+        ts = datetime.now(UTC)
         results = await asyncio.gather(*(self._probe_target(t, ts) for t in targets))
         await self.repo.insert_samples(results)
 
@@ -117,5 +114,5 @@ class HopProberWorker:
             wait = max(0.05, self.interval_sec - elapsed)
             try:
                 await asyncio.wait_for(self._stop.wait(), timeout=wait)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 pass

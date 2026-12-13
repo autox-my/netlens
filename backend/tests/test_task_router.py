@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 
 import httpx
 import pytest
@@ -20,7 +20,7 @@ from netlens.main import create_app
 
 
 def test_firmware_syslog_parsing_and_audit_check() -> None:
-    ref = datetime(2026, 11, 27, 12, 0, tzinfo=timezone.utc)
+    ref = datetime(2026, 11, 27, 12, 0, tzinfo=UTC)
     stale_fw = parse_router_firmware_syslogs(
         [
             "Jan  1 00:00:30 TCSysLog: klogd started: BusyBox v1.00 (2024.01.31-10:54+0000)",
@@ -39,7 +39,7 @@ def test_firmware_syslog_parsing_and_audit_check() -> None:
     assert fresh_fw.build_date == "2026-10-01"
     assert fresh_fw.tr069_active is False
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     devs = [
         DeviceRecord(
             mac="00:11:22:33:44:55",
@@ -68,7 +68,6 @@ def test_firmware_syslog_parsing_and_audit_check() -> None:
     assert {c.id: c.status for c in rep_pass.checks}["router-firmware-tr069"] == "pass"
 
 
-@pytest.mark.asyncio
 async def test_task_router_mill_and_webhook(monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[tuple[str, dict]] = []
 
@@ -183,7 +182,6 @@ def test_wifi_60m_recovery_and_auto_dispatch_policy() -> None:
     assert r_med.should_auto_dispatch("info") is False
 
 
-@pytest.mark.asyncio
 async def test_issue_adapters_and_mill_sync_resolve(monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[tuple[str, dict]] = []
 

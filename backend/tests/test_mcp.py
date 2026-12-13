@@ -5,14 +5,12 @@ from __future__ import annotations
 import inspect
 
 import httpx
-import pytest
 
 from netlens.config import Settings
 from netlens.main import create_app
 from netlens.mcp import server as mcp_server
 
 
-@pytest.mark.asyncio
 async def test_mcp_requires_token_and_returns_deterministic_json() -> None:
     # Verify MCP server module never imports subprocess/os.system
     src = inspect.getsource(mcp_server)

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse, StreamingResponse
@@ -28,8 +27,8 @@ from netlens.services.telemetry import TelemetryService
 
 
 class DevicePatchRequest(BaseModel):
-    custom_name: Optional[str] = None
-    trusted: Optional[bool] = None
+    custom_name: str | None = None
+    trusted: bool | None = None
 
 
 def _svc(request: Request) -> TelemetryService:
@@ -121,8 +120,8 @@ def build_api_router() -> APIRouter:
     async def security_alerts(
         request: Request,
         limit: int = Query(default=100, ge=1, le=200),
-        status: Optional[str] = Query(default=None),
-        severity: Optional[str] = Query(default=None),
+        status: str | None = Query(default=None),
+        severity: str | None = Query(default=None),
     ) -> list[SecurityAlert]:
         return await _svc(request).list_security_alerts(limit=limit, status=status, severity=severity)
 
@@ -137,7 +136,7 @@ def build_api_router() -> APIRouter:
     async def dns_threats(
         request: Request,
         limit: int = Query(default=100, ge=1, le=200),
-        client_ip: Optional[str] = Query(default=None),
+        client_ip: str | None = Query(default=None),
     ) -> list[DnsThreatEvent]:
         return await _svc(request).list_dns_threats(limit=limit, client_ip=client_ip)
 
@@ -152,8 +151,8 @@ def build_api_router() -> APIRouter:
     ) -> str:
         return await _svc(request).build_audit_markdown(mask=mask)
 
-    @router.get("/optimize/latest", response_model=Optional[OptimizationReport])
-    async def optimize_latest(request: Request) -> Optional[OptimizationReport]:
+    @router.get("/optimize/latest", response_model=OptimizationReport | None)
+    async def optimize_latest(request: Request) -> OptimizationReport | None:
         return await _svc(request).get_latest_optimization()
 
     @router.get("/optimize/history", response_model=list[OptimizationReport])
@@ -184,8 +183,8 @@ def build_api_router() -> APIRouter:
     async def syslog_entries(
         request: Request,
         limit: int = Query(default=100, ge=1, le=500),
-        severity: Optional[str] = Query(default=None),
-        q: Optional[str] = Query(default=None),
+        severity: str | None = Query(default=None),
+        q: str | None = Query(default=None),
     ) -> list[SyslogEntry]:
         return await _svc(request).list_syslog(limit=limit, severity=severity, query=q)
 

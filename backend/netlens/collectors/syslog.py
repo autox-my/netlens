@@ -5,10 +5,10 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import datetime, UTC
 
-from netlens.domain.models import SyslogEntry
+from netlens.domain.models import AlertCategory, SecurityAlert, SyslogEntry
+from netlens.domain.security import evaluate_syslog_security
 from netlens.storage.repository import NetLensRepository
 
 logger = logging.getLogger(__name__)
@@ -33,8 +33,8 @@ def parse_syslog_packet(
     source_ip: str,
     allowlist: set[str],
     max_bytes: int = 2048,
-    ts: Optional[datetime] = None,
-) -> Optional[SyslogEntry]:
+    ts: datetime | None = None,
+) -> SyslogEntry | None:
     """Validate and parse a raw UDP syslog datagram."""
     if not data or len(data) > max_bytes:
         return None
@@ -57,7 +57,7 @@ def parse_syslog_packet(
     module = mod_match.group(1).upper() if mod_match else "SYSTEM"
 
     return SyslogEntry(
-        ts=ts or datetime.now(timezone.utc),
+        ts=ts or datetime.now(UTC),
         source_ip=source_ip,
         severity=severity,
         module=module,
@@ -88,6 +88,19 @@ class SyslogDatagramProtocol(asyncio.DatagramProtocol):
     async def _store(self, entry: SyslogEntry) -> None:
         try:
             await self.repo.insert_syslog(entry)
+            sec_match = evaluate_syslog_security(entry)
+            if sec_match is not None:
+                sev, title = sec_match
+                alert = SecurityAlert(
+                    ts=entry.ts,
+                    severity=sev,
+                    category=AlertCategory.ROUTER_SYSLOG,
+                    dedupe_key=f"syslog:{entry.source_ip}:{entry.module}:{title}",
+                    entity=entry.source_ip,
+                    title=title,
+                    detail=entry.message,
+                )
+                await self.repo.upsert_open_alert(alert)
         except Exception:
             logger.exception("Failed to persist syslog entry from %s", entry.source_ip)
 
@@ -98,7 +111,7 @@ async def start_syslog_server(
     port: int,
     allowlist: set[str],
     max_bytes: int = 2048,
-) -> Optional[asyncio.DatagramTransport]:
+) -> asyncio.DatagramTransport | None:
     """Start UDP syslog server, failing gracefully if port cannot be bound."""
     loop = asyncio.get_running_loop()
     try:

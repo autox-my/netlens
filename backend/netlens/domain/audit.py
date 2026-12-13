@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Literal, Optional
+from datetime import datetime, UTC
+from typing import Literal
 
 from pydantic import BaseModel
 
@@ -365,7 +365,7 @@ def run_security_audit(
     adguard: AdGuardSnapshot,
     syslog_count_24h: int,
     webhook_configured: bool,
-    privacy: Optional[NetworkPrivacySnapshot] = None,
+    privacy: NetworkPrivacySnapshot | None = None,
 ) -> SecurityAuditReport:
     """Compute deterministic network security audit grade and checklist."""
     checks = [
@@ -386,7 +386,7 @@ def run_security_audit(
         warnings=sum(1 for c in checks if c.status == "warn"),
         failed=sum(1 for c in checks if c.status == "fail"),
         checks=checks,
-        generated_at=datetime.now(timezone.utc),
+        generated_at=datetime.now(UTC),
     )
 
 

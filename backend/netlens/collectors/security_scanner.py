@@ -4,8 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import datetime, UTC
 
 import httpx
 
@@ -19,13 +18,13 @@ from netlens.storage.repository import NetLensRepository
 logger = logging.getLogger(__name__)
 
 
-async def _probe_port(ip: str, port: int, timeout_sec: float = 0.25) -> Optional[int]:
+async def _probe_port(ip: str, port: int, timeout_sec: float = 0.25) -> int | None:
     try:
         _, writer = await asyncio.wait_for(asyncio.open_connection(ip, port), timeout=timeout_sec)
         writer.close()
         await writer.wait_closed()
         return port
-    except (asyncio.TimeoutError, OSError):
+    except (TimeoutError, OSError):
         return None
 
 
@@ -49,12 +48,9 @@ class SecurityScannerWorker:
         self.interval_sec = interval_sec
         self._stop = asyncio.Event()
 
-    def stop(self) -> None:
-        self._stop.set()
-
     async def scan_once(self) -> int:
         devices = await self.repo.list_devices()
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         alerts_raised = 0
 
         for dev in devices:
@@ -118,7 +114,7 @@ class SecurityScannerWorker:
                 logger.exception("Error during security scan")
             try:
                 await asyncio.wait_for(self._stop.wait(), timeout=self.interval_sec)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 pass
 
 
@@ -141,9 +137,6 @@ class AdGuardThreatPoller:
         self.interval_sec = interval_sec
         self._stop = asyncio.Event()
         self._seen_keys: set[str] = set()
-
-    def stop(self) -> None:
-        self._stop.set()
 
     async def poll_once(self) -> int:
         if not self.base_url or not self.auth:
@@ -177,7 +170,7 @@ class AdGuardThreatPoller:
             try:
                 ts = datetime.fromisoformat(raw_time.replace("Z", "+00:00"))
             except ValueError:
-                ts = datetime.now(timezone.utc)
+                ts = datetime.now(UTC)
             events.append(DnsThreatEvent(ts=ts, client_ip=client_ip, domain=domain, reason=reason, rule=rule_text))
             touched_clients.add(client_ip)
 
@@ -193,7 +186,7 @@ class AdGuardThreatPoller:
             if burst is not None:
                 sev, title, detail = burst
                 alert = SecurityAlert(
-                    ts=datetime.now(timezone.utc),
+                    ts=datetime.now(UTC),
                     severity=sev,
                     category=AlertCategory.DNS_THREAT,
                     dedupe_key=f"dns_burst:{cip}",
@@ -249,5 +242,5 @@ class AdGuardThreatPoller:
                 logger.exception("Error polling AdGuard querylog")
             try:
                 await asyncio.wait_for(self._stop.wait(), timeout=self.interval_sec)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 pass

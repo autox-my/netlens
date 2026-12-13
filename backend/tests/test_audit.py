@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 
 import httpx
-import pytest
 
 from netlens.config import Settings
 from netlens.domain.audit import render_audit_markdown, run_security_audit
@@ -13,9 +12,8 @@ from netlens.domain.models import AdGuardSnapshot, DeviceRecord
 from netlens.main import create_app
 
 
-@pytest.mark.asyncio
 async def test_security_audit_scoring_and_mcp() -> None:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     clean_devices = [
         DeviceRecord(
             mac="08:4f:66:91:4d:85",

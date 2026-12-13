@@ -5,7 +5,6 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
-from typing import Optional
 
 import httpx
 
@@ -51,7 +50,7 @@ def extract_html_title(html: str) -> str:
     return re.sub(r"\s+", " ", match.group(1)).strip()
 
 
-def match_http_service(title: str, server_hdr: str, body_snippet: str = "") -> Optional[str]:
+def match_http_service(title: str, server_hdr: str, body_snippet: str = "") -> str | None:
     """Match an HTTP response's title, Server header, or body against known service signatures."""
     haystack = f"{title} {server_hdr} {body_snippet[:600]}".lower()
     for needle, label in SERVICE_SIGNATURES:
@@ -60,7 +59,7 @@ def match_http_service(title: str, server_hdr: str, body_snippet: str = "") -> O
     return None
 
 
-async def _probe_single_http(client: httpx.AsyncClient, ip: str, port: int) -> Optional[str]:
+async def _probe_single_http(client: httpx.AsyncClient, ip: str, port: int) -> str | None:
     scheme = "https" if port in HTTPS_PORTS else "http"
     url = f"{scheme}://{ip}:{port}/"
     try:

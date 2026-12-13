@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 
 import httpx
 from pydantic import BaseModel
@@ -182,7 +182,7 @@ class TaskRouterService:
             ext_id, is_dup, msg = await self._send_to_webhook(dedupe_key, req, title, detail, action)
 
         await repo.save_dispatched_task(
-            datetime.now(timezone.utc).isoformat(),
+            datetime.now(UTC).isoformat(),
             dedupe_key,
             self.sink_type,
             ext_id,
@@ -197,7 +197,7 @@ class TaskRouterService:
         )
 
     async def _fetch_mill_slice(self, client: httpx.AsyncClient, slice_id: str) -> dict:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         cached = self._status_cache.get(slice_id)
         if cached and now - cached[0] < timedelta(seconds=60):
             return cached[1]

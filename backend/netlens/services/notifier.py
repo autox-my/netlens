@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import Optional
 
 import httpx
 
@@ -25,7 +24,7 @@ class WebhookNotifier:
     def configured(self) -> bool:
         return bool(self.webhook_url)
 
-    def should_send(self, alert: SecurityAlert, now_mono: Optional[float] = None) -> bool:
+    def should_send(self, alert: SecurityAlert, now_mono: float | None = None) -> bool:
         if alert.severity not in {AlertSeverity.HIGH, AlertSeverity.CRITICAL}:
             return False
         now = time.monotonic() if now_mono is None else now_mono
@@ -34,7 +33,7 @@ class WebhookNotifier:
             return False
         return True
 
-    async def notify(self, alert: SecurityAlert, now_mono: Optional[float] = None) -> bool:
+    async def notify(self, alert: SecurityAlert, now_mono: float | None = None) -> bool:
         """Send webhook if configured and outside cooldown. Never raises."""
         if not self.configured:
             return False

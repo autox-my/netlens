@@ -4,8 +4,7 @@ from __future__ import annotations
 
 import ipaddress
 import re
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import datetime, UTC
 
 from pydantic import BaseModel, Field
 
@@ -36,7 +35,7 @@ ENCRYPTED_DNS_PROVIDERS = (
 
 
 class DnsLeakResult(BaseModel):
-    resolver_ip: Optional[str] = None
+    resolver_ip: str | None = None
     org: str = "Unknown"
     encrypted_provider: bool = False
     detail: str = ""
@@ -52,14 +51,14 @@ class UpnpMapping(BaseModel):
 
 class UpnpAuditResult(BaseModel):
     igd_found: bool = False
-    router_location: Optional[str] = None
+    router_location: str | None = None
     mappings: list[UpnpMapping] = Field(default_factory=list)
     detail: str = ""
 
 
 class FirmwareAuditInfo(BaseModel):
-    build_date: Optional[str] = None
-    age_days: Optional[int] = None
+    build_date: str | None = None
+    age_days: int | None = None
     tr069_active: bool = False
     detail: str = ""
 
@@ -67,7 +66,7 @@ class FirmwareAuditInfo(BaseModel):
 class NetworkPrivacySnapshot(BaseModel):
     dns_leak: DnsLeakResult = Field(default_factory=DnsLeakResult)
     upnp: UpnpAuditResult = Field(default_factory=UpnpAuditResult)
-    firmware: Optional[FirmwareAuditInfo] = None
+    firmware: FirmwareAuditInfo | None = None
     cgnat_detected: bool = False
     isp_hop_ip: str = ""
     randomized_mac_count: int = 0
@@ -76,11 +75,11 @@ class NetworkPrivacySnapshot(BaseModel):
 _FW_DATE_RE = re.compile(r"\((\d{4})\.(\d{2})\.(\d{2})[- ]")
 
 
-def parse_router_firmware_syslogs(messages: list[str], now: Optional[datetime] = None) -> FirmwareAuditInfo:
+def parse_router_firmware_syslogs(messages: list[str], now: datetime | None = None) -> FirmwareAuditInfo:
     """Extract passive router firmware build date & TR-069 activity from router syslogs."""
-    ref = now or datetime.now(timezone.utc)
-    build_date_str: Optional[str] = None
-    age_days: Optional[int] = None
+    ref = now or datetime.now(UTC)
+    build_date_str: str | None = None
+    age_days: int | None = None
     tr069 = False
 
     for msg in messages:
@@ -88,7 +87,7 @@ def parse_router_firmware_syslogs(messages: list[str], now: Optional[datetime] =
             m = _FW_DATE_RE.search(msg)
             if m:
                 try:
-                    dt = datetime(int(m.group(1)), int(m.group(2)), int(m.group(3)), tzinfo=timezone.utc)
+                    dt = datetime(int(m.group(1)), int(m.group(2)), int(m.group(3)), tzinfo=UTC)
                     build_date_str = dt.strftime("%Y-%m-%d")
                     age_days = max(0, (ref - dt).days)
                 except ValueError:

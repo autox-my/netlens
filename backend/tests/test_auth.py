@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import httpx
-import pytest
 
 from netlens.auth import is_loopback_host
 from netlens.config import Settings
@@ -25,7 +24,6 @@ def test_is_loopback_host() -> None:
     assert is_loopback_host("") is False
 
 
-@pytest.mark.asyncio
 async def test_open_mode_when_no_api_token_configured() -> None:
     cfg = Settings(db_path=":memory:", enable_collectors=False, api_token="")
     app = create_app(cfg)
@@ -42,7 +40,6 @@ async def test_open_mode_when_no_api_token_configured() -> None:
             assert r_ov.status_code == 200
 
 
-@pytest.mark.asyncio
 async def test_tailscale_auth_loopback_guard_allowlist_and_bearer() -> None:
     cfg = Settings(
         db_path=":memory:",
@@ -123,7 +120,6 @@ async def test_tailscale_auth_loopback_guard_allowlist_and_bearer() -> None:
             assert r_ok6.status_code == 200
 
 
-@pytest.mark.asyncio
 async def test_tailscale_auth_any_tailnet_user_when_users_unset() -> None:
     cfg = Settings(
         db_path=":memory:",

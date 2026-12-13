@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from datetime import datetime
-from typing import Literal, Optional
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -16,22 +16,22 @@ WifiSource = Literal["rf_scan", "syslog_fallback"]
 class DnsBenchmarkResult(BaseModel):
     label: str
     host: str
-    median_ms: Optional[float] = None
+    median_ms: float | None = None
     success_pct: float = 0.0
 
 
 class BufferbloatResult(BaseModel):
     grade: BufferbloatGrade
-    idle_rtt_ms: Optional[float] = None
-    loaded_rtt_ms: Optional[float] = None
+    idle_rtt_ms: float | None = None
+    loaded_rtt_ms: float | None = None
     delta_ms: float = 0.0
-    download_mbps: Optional[float] = None
-    upload_mbps: Optional[float] = None
+    download_mbps: float | None = None
+    upload_mbps: float | None = None
 
 
 class MtuResult(BaseModel):
     target: str
-    optimal_mtu: Optional[int] = None
+    optimal_mtu: int | None = None
     pppoe_detected: bool = False
     detail: str = ""
 
@@ -40,12 +40,12 @@ class WifiChannelUsage(BaseModel):
     channel: int
     band: WifiBand
     ap_count: int = 0
-    strongest_dbm: Optional[int] = None
+    strongest_dbm: int | None = None
 
 
 class WifiAnalysisResult(BaseModel):
     source: WifiSource
-    interface: Optional[str] = None
+    interface: str | None = None
     scanned_aps: int = 0
     channels_24g: list[WifiChannelUsage] = Field(default_factory=list)
     channels_5g: list[WifiChannelUsage] = Field(default_factory=list)
@@ -69,16 +69,16 @@ class OptimizationRecommendation(BaseModel):
 
 
 class OptimizationReport(BaseModel):
-    id: Optional[int] = None
+    id: int | None = None
     ts: datetime
     bufferbloat: BufferbloatResult
     dns_benchmarks: list[DnsBenchmarkResult] = Field(default_factory=list)
     mtu: MtuResult
-    wifi: Optional[WifiAnalysisResult] = None
+    wifi: WifiAnalysisResult | None = None
     recommendations: list[OptimizationRecommendation] = Field(default_factory=list)
 
 
-def grade_bufferbloat(idle_ms: Optional[float], loaded_ms: Optional[float]) -> tuple[BufferbloatGrade, float]:
+def grade_bufferbloat(idle_ms: float | None, loaded_ms: float | None) -> tuple[BufferbloatGrade, float]:
     """Grade latency increase under load (Waveform-style scale)."""
     if idle_ms is None or loaded_ms is None:
         return "B", 0.0
@@ -104,7 +104,7 @@ _RE_SYSLOG_CH = re.compile(r"\bCH(\d{1,3})\b")
 _RE_SYSLOG_HE = re.compile(r"\bNSS_(HE\d+):\s*([1-9]\d*)")
 
 
-def freq_to_channel(freq_mhz: int) -> tuple[Optional[int], Optional[WifiBand]]:
+def freq_to_channel(freq_mhz: int) -> tuple[int | None, WifiBand | None]:
     """Map center frequency (MHz) to IEEE 802.11 channel number and band."""
     if 2412 <= freq_mhz <= 2472:
         return (freq_mhz - 2407) // 5, "2.4GHz"
@@ -115,12 +115,12 @@ def freq_to_channel(freq_mhz: int) -> tuple[Optional[int], Optional[WifiBand]]:
     return None, None
 
 
-def parse_iw_scan_output(output: str) -> list[tuple[int, WifiBand, Optional[int]]]:
+def parse_iw_scan_output(output: str) -> list[tuple[int, WifiBand, int | None]]:
     """Parse `iw dev <iface> scan` output into (channel, band, signal_dbm) entries."""
-    aps: list[tuple[int, WifiBand, Optional[int]]] = []
-    cur_ch: Optional[int] = None
-    cur_band: Optional[WifiBand] = None
-    cur_sig: Optional[int] = None
+    aps: list[tuple[int, WifiBand, int | None]] = []
+    cur_ch: int | None = None
+    cur_band: WifiBand | None = None
+    cur_sig: int | None = None
 
     def flush() -> None:
         if cur_ch is not None and cur_band is not None:
@@ -142,7 +142,7 @@ def parse_iw_scan_output(output: str) -> list[tuple[int, WifiBand, Optional[int]
     return aps
 
 
-def _score_channel(candidate: int, aps: list[tuple[int, WifiBand, Optional[int]]], overlap_radius: int) -> float:
+def _score_channel(candidate: int, aps: list[tuple[int, WifiBand, int | None]], overlap_radius: int) -> float:
     score = 0.0
     for ch, _band, sig in aps:
         dist = abs(ch - candidate)
@@ -153,8 +153,8 @@ def _score_channel(candidate: int, aps: list[tuple[int, WifiBand, Optional[int]]
     return score
 
 
-def _summarize_band(aps: list[tuple[int, WifiBand, Optional[int]]], band: WifiBand) -> list[WifiChannelUsage]:
-    by_ch: dict[int, list[Optional[int]]] = {}
+def _summarize_band(aps: list[tuple[int, WifiBand, int | None]], band: WifiBand) -> list[WifiChannelUsage]:
+    by_ch: dict[int, list[int | None]] = {}
     for ch, b, sig in aps:
         if b == band:
             by_ch.setdefault(ch, []).append(sig)
@@ -221,9 +221,9 @@ def analyze_wifi_syslogs(messages: list[str], steer_events_24h: int = 0) -> Wifi
 
 def _append_wifi_recommendations(
     recs: list[OptimizationRecommendation],
-    wifi: Optional[WifiAnalysisResult],
+    wifi: WifiAnalysisResult | None,
     wifi_steer_events_24h: int,
-    wifi_steer_events_60m: Optional[int] = None,
+    wifi_steer_events_60m: int | None = None,
 ) -> None:
     if wifi is not None and wifi.source == "rf_scan":
         recs.append(
@@ -288,8 +288,8 @@ def build_recommendations(
     dns_benchmarks: list[DnsBenchmarkResult],
     mtu: MtuResult,
     wifi_steer_events_24h: int = 0,
-    wifi: Optional[WifiAnalysisResult] = None,
-    wifi_steer_events_60m: Optional[int] = None,
+    wifi: WifiAnalysisResult | None = None,
+    wifi_steer_events_60m: int | None = None,
     adguard_upstream_mode: str = "",
 ) -> list[OptimizationRecommendation]:
     """Generate prioritized, actionable network optimization recommendations."""

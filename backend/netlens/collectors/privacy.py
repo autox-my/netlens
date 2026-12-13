@@ -7,7 +7,6 @@ import logging
 import socket
 import struct
 import xml.etree.ElementTree as ET
-from typing import Optional
 from urllib.parse import urljoin
 
 import httpx
@@ -46,7 +45,7 @@ def _skip_dns_name(packet: bytes, offset: int) -> int:
     return offset + 1
 
 
-def _parse_first_a_record(packet: bytes) -> Optional[str]:
+def _parse_first_a_record(packet: bytes) -> str | None:
     if len(packet) < 12:
         return None
     qdcount, ancount = struct.unpack(">HH", packet[4:8])
@@ -69,7 +68,7 @@ def _parse_first_a_record(packet: bytes) -> Optional[str]:
     return None
 
 
-async def _query_dns_a(host: str, domain: str, timeout_sec: float = 2.0) -> Optional[str]:
+async def _query_dns_a(host: str, domain: str, timeout_sec: float = 2.0) -> str | None:
     """Send an async UDP :53 A-record query and return the first IPv4 answer."""
     loop = asyncio.get_running_loop()
     fut: asyncio.Future[bytes] = loop.create_future()
@@ -146,7 +145,7 @@ async def check_dns_leak(adguard_host: str = "") -> DnsLeakResult:
     return DnsLeakResult(resolver_ip=ip, org=org, encrypted_provider=encrypted, detail=detail)
 
 
-async def _discover_igd_location(timeout_sec: float = 2.0) -> Optional[str]:
+async def _discover_igd_location(timeout_sec: float = 2.0) -> str | None:
     """Send SSDP M-SEARCH for UPnP InternetGatewayDevice and return LOCATION URL."""
     loop = asyncio.get_running_loop()
     found: asyncio.Future[str] = loop.create_future()
@@ -170,7 +169,7 @@ async def _discover_igd_location(timeout_sec: float = 2.0) -> Optional[str]:
         transport.close()
 
 
-def _extract_wan_control_url(xml_text: str, base_url: str) -> tuple[Optional[str], Optional[str]]:
+def _extract_wan_control_url(xml_text: str, base_url: str) -> tuple[str | None, str | None]:
     try:
         root = ET.fromstring(xml_text)
     except ET.ParseError:
@@ -189,7 +188,7 @@ def _extract_wan_control_url(xml_text: str, base_url: str) -> tuple[Optional[str
     return None, None
 
 
-def _parse_upnp_entry(xml_text: str) -> Optional[UpnpMapping]:
+def _parse_upnp_entry(xml_text: str) -> UpnpMapping | None:
     try:
         root = ET.fromstring(xml_text)
     except ET.ParseError:

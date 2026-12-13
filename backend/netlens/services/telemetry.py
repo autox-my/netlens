@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timedelta, timezone
-from typing import Optional
+from datetime import datetime, timedelta, UTC
 
 from netlens.collectors.adguard import AdGuardPoller
 from netlens.collectors.optimizer import execute_optimization_suite
@@ -50,14 +49,14 @@ class TelemetryService:
     def __init__(
         self,
         repo: NetLensRepository,
-        adguard: Optional[AdGuardPoller] = None,
-        notifier: Optional[WebhookNotifier] = None,
+        adguard: AdGuardPoller | None = None,
+        notifier: WebhookNotifier | None = None,
         wifi_interface: str = "",
         wifi_scan_url: str = "",
         wifi_scan_token: str = "",
         isp_hop_ip: str = "",
         enable_privacy_probes: bool = False,
-        task_router: Optional[TaskRouterService] = None,
+        task_router: TaskRouterService | None = None,
         pve_url: str = "",
         pve_token_id: str = "",
         pve_token_secret: str = "",
@@ -76,13 +75,13 @@ class TelemetryService:
         self.pve_token_id = pve_token_id
         self.pve_token_secret = pve_token_secret
         self.pve_verify_tls = pve_verify_tls
-        self._privacy_cache: Optional[tuple[datetime, NetworkPrivacySnapshot]] = None
-        self._pve_cache: Optional[tuple[datetime, PveInventorySnapshot]] = None
+        self._privacy_cache: tuple[datetime, NetworkPrivacySnapshot] | None = None
+        self._pve_cache: tuple[datetime, PveInventorySnapshot] | None = None
 
     async def get_hop_snapshots(self, minutes: int = 5) -> list[HopSnapshot]:
         targets = await self.repo.list_hops()
         snapshots: list[HopSnapshot] = []
-        prev_median: Optional[float] = None
+        prev_median: float | None = None
         for target in targets:
             samples = await self.repo.get_recent_samples(target.id, minutes=minutes)
             snap = compute_hop_snapshot(target, samples, prev_median_ms=prev_median)
@@ -123,7 +122,7 @@ class TelemetryService:
         latest_opt = await self.get_latest_optimization()
         recent_incidents = await self.repo.list_incidents(limit=5)
         last_resolved = next((inc for inc in recent_incidents if inc.ended_at is not None), None)
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         pulse = compute_network_health_pulse(
             overall_status=overall,
             uptime_pct_24h=uptime_24h,
@@ -216,16 +215,16 @@ class TelemetryService:
     async def update_device(
         self,
         mac: str,
-        custom_name: Optional[str] = None,
-        trusted: Optional[bool] = None,
-    ) -> Optional[DeviceRecord]:
+        custom_name: str | None = None,
+        trusted: bool | None = None,
+    ) -> DeviceRecord | None:
         return await self.repo.update_device_meta(mac=mac, custom_name=custom_name, trusted=trusted)
 
     async def list_syslog(
         self,
         limit: int = 100,
-        severity: Optional[str] = None,
-        query: Optional[str] = None,
+        severity: str | None = None,
+        query: str | None = None,
     ) -> list[SyslogEntry]:
         return await self.repo.list_syslog(limit=limit, severity=severity, query=query)
 
@@ -273,34 +272,34 @@ class TelemetryService:
             alerts=alerts,
             top_blocked_clients=enriched_clients,
             top_blocked_domains=top_domains,
-            updated_at=datetime.now(timezone.utc),
+            updated_at=datetime.now(UTC),
         )
 
     async def list_security_alerts(
         self,
         limit: int = 100,
-        status: Optional[str] = None,
-        severity: Optional[str] = None,
+        status: str | None = None,
+        severity: str | None = None,
     ) -> list[SecurityAlert]:
         return await self.repo.list_security_alerts(limit=limit, status=status, severity=severity)
 
-    async def ack_security_alert(self, alert_id: int) -> Optional[SecurityAlert]:
+    async def ack_security_alert(self, alert_id: int) -> SecurityAlert | None:
         return await self.repo.ack_security_alert(alert_id)
 
-    async def approve_device_ports(self, mac: str) -> Optional[DeviceRecord]:
+    async def approve_device_ports(self, mac: str) -> DeviceRecord | None:
         return await self.repo.approve_device_ports(mac)
 
     async def list_dns_threats(
         self,
         limit: int = 100,
-        client_ip: Optional[str] = None,
+        client_ip: str | None = None,
     ) -> list[DnsThreatEvent]:
         return await self.repo.list_dns_threats(limit=limit, client_ip=client_ip)
 
-    async def get_privacy_snapshot(self, devices: list[DeviceRecord]) -> Optional[NetworkPrivacySnapshot]:
+    async def get_privacy_snapshot(self, devices: list[DeviceRecord]) -> NetworkPrivacySnapshot | None:
         if not self.enable_privacy_probes:
             return None
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         if self._privacy_cache and now - self._privacy_cache[0] < timedelta(minutes=5):
             cached = self._privacy_cache[1]
             cached.randomized_mac_count = sum(1 for d in devices if d.randomized_mac)
@@ -381,7 +380,7 @@ class TelemetryService:
                         pass
         return report
 
-    async def get_latest_optimization(self) -> Optional[OptimizationReport]:
+    async def get_latest_optimization(self) -> OptimizationReport | None:
         rows = await self.repo.list_optimization_runs(limit=1)
         if not rows:
             return None
@@ -425,7 +424,7 @@ class TelemetryService:
         return await self.task_router.dispatch(req, self.repo)
 
     async def get_pve_inventory(self) -> PveInventorySnapshot:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         if self._pve_cache and now - self._pve_cache[0] < timedelta(seconds=60):
             return self._pve_cache[1]
         snap = await fetch_pve_inventory(
@@ -441,7 +440,7 @@ class TelemetryService:
         devices = await self.repo.list_devices()
         lines = [
             f"# NetLens LAN Device Inventory ({len(devices)} devices)",
-            f"- Generated (UTC): {datetime.now(timezone.utc).isoformat()}",
+            f"- Generated (UTC): {datetime.now(UTC).isoformat()}",
             "",
             "| Status | Name | IP | MAC | Vendor | Type | Detected Apps | Ports |",
             "| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |",
@@ -458,7 +457,7 @@ class TelemetryService:
         return mask_sensitive_text(rendered) if mask else rendered
 
 
-def _compute_overall_status(active: Optional[Incident], hops: list[HopSnapshot]) -> str:
+def _compute_overall_status(active: Incident | None, hops: list[HopSnapshot]) -> str:
     if active is not None:
         return "outage"
     if any(h.status == "down" for h in hops):

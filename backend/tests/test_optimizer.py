@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 
 import httpx
 import pytest
@@ -64,7 +64,6 @@ BSS aa:bb:cc:dd:ee:04(on wlp4s0)
     assert fb.auth_retry_events_24h == 55
 
 
-@pytest.mark.asyncio
 async def test_bufferbloat_grading_recommendations_and_mcp(monkeypatch: pytest.MonkeyPatch) -> None:
     assert grade_bufferbloat(10.0, 12.5) == ("A+", 2.5)
     assert grade_bufferbloat(10.0, 22.0) == ("A", 12.0)
@@ -95,7 +94,7 @@ async def test_bufferbloat_grading_recommendations_and_mcp(monkeypatch: pytest.M
 
     # Verify REST + persistence + read-only MCP
     fake_report = OptimizationReport(
-        ts=datetime.now(timezone.utc),
+        ts=datetime.now(UTC),
         bufferbloat=bb,
         dns_benchmarks=dns,
         mtu=mtu,
