@@ -1,0 +1,12 @@
+schema: req.claim/4
+claim_id: REQ-0012
+statement: "The Overview telemetry surface shall expose a deterministic Network Health Pulse (0-100) unifying path stability, bufferbloat performance, and security posture alongside a strictly read-only diagnostic explanation endpoint with PII masking."
+applicability: []
+relations: []
+rationale:
+  source: PRODUCT.md
+  date: 2026-12-13
+  rejected_alternatives: []
+  assumptions: []
+tests:
+  - tests.test_pulse_diagnostics::test_network_health_pulse_and_readonly_explain

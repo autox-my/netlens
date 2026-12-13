@@ -254,6 +254,12 @@ Controls are refined and restrained: crisp 1px hairlines over quiet dark fills, 
 ### Hop Telemetry Card
 NetLens's signature component inside the Live Path Health chain. Each recessed `obsidian-canvas` card (8px radius, 1px `hairline-zinc` border, `14px` padding) pairs an uppercase role eyebrow, host title/IP, and a glowing 10px LED dot at the top with a hairline-separated 3-column tabular grid (`MEDIAN`, `JITTER`, `LOSS`) and an optional `+X.X ms link delta` footer.
 
+### Overview Hierarchy & Restraint (Dashboard Design Principles)
+- **Network Health Pulse Hero (`PulseHero`):** Single flat `rack-slate` panel (12px radius, 1px `hairline-zinc` border, zero gradients) at the top of Overview displaying the deterministic `0–100` tabular-mono composite score (40% Path Stability, 25% Performance/Bufferbloat, 35% Security Posture), semantic tinted-glass status pill, 1-line plain-English verdict, 3 clickable pillar pills (`Path`, `Bufferbloat`, `Security` + `LAN` summary), and one contextual **Next Action** CTA.
+- **Explicit Cut List:** Raw `Router Syslog (24h)` counts are demoted from Overview to `#logs`; dense device tables, full audit grids, and raw log streams never appear on Overview.
+- **Insight + Action Pairing & Subtle Contextual AI Trigger (`InlineDiagnosticDrawer`):** `LatencyChart` pairs its time-series plot with a 1-line plain-English takeaway, a concrete next-action button, and a quiet `chassis-zinc` inline prompt (*"Why did this spike?"* / *"Explain current pulse"*) backed by strictly read-only `GET /api/diagnostics/explain` — never a persistent chat sidebar.
+- **Rewarding Empty / All-Clear State:** When no active incident, high/crit security alert, or port drift exists, Overview and `IncidentsView` render a calm emerald-tinted **"All Clear · X days clean"** uptime & background-guard posture card instead of an empty dashed box.
+
 ### SVG Time-Series Chart (`LatencyChart`)
 - **Series Palette:** Ordered 5-hop signal palette (`#10B981`, `#38BDF8`, `#A78BFA`, `#F59E0B`, `#2DD4BF`) drawn with `1.75px` round-cap SVG strokes over dashed `hairline-zinc` horizontal gridlines.
 - **Interaction:** Crosshair vertical guideline (`#52525B`, dashed) snapping to 1-minute buckets with `3.5px` ringed data points and a floating `obsidian-canvas`/95 `backdrop-blur` tooltip listing tabular `ms` values per hop.
