@@ -174,6 +174,32 @@ class AdGuardSnapshot(BaseModel):
     updated_at: Optional[datetime] = None
 
 
+class NetworkHealthPulse(BaseModel):
+    score: int
+    grade: str
+    status: str
+    path_score: int
+    performance_score: int
+    security_score: int
+    bufferbloat_grade: Optional[str] = None
+    security_grade: Optional[str] = None
+    summary: str
+    next_action_label: str
+    next_action_target: str
+    clean_since: Optional[datetime] = None
+    all_clear: bool = False
+
+
+class DiagnosticExplanation(BaseModel):
+    headline: str
+    findings: list[str] = Field(default_factory=list)
+    recommended_action: str
+    recommended_target: str
+    mcp_prompt: str
+    masked: bool = True
+    generated_at: datetime
+
+
 class OverviewResponse(BaseModel):
     overall_status: str
     uptime_pct_24h: float
@@ -184,4 +210,5 @@ class OverviewResponse(BaseModel):
     unknown_devices: int
     syslog_count_24h: int
     adguard: AdGuardSnapshot
+    pulse: Optional[NetworkHealthPulse] = None
     updated_at: datetime

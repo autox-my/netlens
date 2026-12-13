@@ -15,6 +15,7 @@ from netlens.domain.audit import SecurityAuditReport
 from netlens.domain.optimizer import OptimizationReport
 from netlens.domain.models import (
     DeviceRecord,
+    DiagnosticExplanation,
     DnsThreatEvent,
     Incident,
     OverviewResponse,
@@ -45,6 +46,14 @@ def build_api_router() -> APIRouter:
     @router.get("/overview", response_model=OverviewResponse)
     async def overview(request: Request) -> OverviewResponse:
         return await _svc(request).get_overview()
+
+    @router.get("/diagnostics/explain", response_model=DiagnosticExplanation)
+    async def diagnostics_explain(
+        request: Request,
+        hours: int = Query(default=24, ge=1, le=168),
+        mask: bool = Query(default=True),
+    ) -> DiagnosticExplanation:
+        return await _svc(request).explain_diagnostics(hours=hours, mask=mask)
 
     @router.get("/timeseries")
     async def timeseries(

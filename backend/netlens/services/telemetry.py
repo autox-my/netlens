@@ -15,6 +15,7 @@ from netlens.domain.models import (
     AdGuardSnapshot,
     AlertSeverity,
     DeviceRecord,
+    DiagnosticExplanation,
     DnsThreatEvent,
     HopSnapshot,
     Incident,
@@ -25,6 +26,7 @@ from netlens.domain.models import (
 )
 from netlens.domain.audit import SecurityAuditReport, render_audit_markdown, run_security_audit
 from netlens.domain.optimizer import OptimizationReport
+from netlens.domain.pulse import build_diagnostic_explanation, compute_network_health_pulse
 from netlens.domain.privacy import (
     NetworkPrivacySnapshot,
     is_cgnat_ip,
@@ -101,6 +103,42 @@ class TelemetryService:
         unknown_devices = sum(1 for d in devices if not d.trusted)
         overall = _compute_overall_status(active_inc, hops)
 
+        alerts = await self.repo.list_security_alerts(limit=200)
+        open_alerts = [a for a in alerts if a.status.value == "open"]
+        open_high_crit = sum(
+            1 for a in open_alerts if a.severity in {AlertSeverity.HIGH, AlertSeverity.CRITICAL}
+        )
+        drift_hosts = sum(
+            1 for d in devices if d.trusted and diff_port_baseline(d.open_ports, d.approved_ports)[0]
+        )
+        cached_privacy = self._privacy_cache[1] if self._privacy_cache else None
+        audit_report = run_security_audit(
+            devices=devices,
+            alerts=alerts,
+            adguard=adguard_snap,
+            syslog_count_24h=syslog_24h,
+            webhook_configured=bool(self.notifier and self.notifier.configured),
+            privacy=cached_privacy,
+        )
+        latest_opt = await self.get_latest_optimization()
+        recent_incidents = await self.repo.list_incidents(limit=5)
+        last_resolved = next((inc for inc in recent_incidents if inc.ended_at is not None), None)
+        now = datetime.now(timezone.utc)
+        pulse = compute_network_health_pulse(
+            overall_status=overall,
+            uptime_pct_24h=uptime_24h,
+            hops=hops,
+            active_incident=active_inc,
+            last_resolved_incident=last_resolved,
+            adguard=adguard_snap,
+            latest_opt=latest_opt,
+            audit=audit_report,
+            open_high_crit=open_high_crit,
+            port_drift_hosts=drift_hosts,
+            untrusted_devices=unknown_devices,
+            now=now,
+        )
+
         return OverviewResponse(
             overall_status=overall,
             uptime_pct_24h=uptime_24h,
@@ -111,7 +149,22 @@ class TelemetryService:
             unknown_devices=unknown_devices,
             syslog_count_24h=syslog_24h,
             adguard=adguard_snap,
-            updated_at=datetime.now(timezone.utc),
+            pulse=pulse,
+            updated_at=now,
+        )
+
+    async def explain_diagnostics(self, hours: int = 24, mask: bool = True) -> DiagnosticExplanation:
+        overview = await self.get_overview()
+        recent_logs = await self.repo.list_syslog(limit=40)
+        assert overview.pulse is not None
+        return build_diagnostic_explanation(
+            pulse=overview.pulse,
+            hops=overview.hops,
+            active_incident=overview.active_incident,
+            adguard=overview.adguard,
+            recent_syslogs=recent_logs,
+            hours=hours,
+            mask=mask,
         )
 
     async def get_timeseries(self, hours: int = 24) -> dict:
