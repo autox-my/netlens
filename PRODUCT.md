@@ -8,7 +8,7 @@ web
 
 ## Users
 
-- **Primary:** Self-hosting homelab operator — built for personal use first, while staying generic and self-hostable enough for other homelab operators in a future open-source release.
+- **Primary:** Self-hosting homelab operator — built for personal use first and published under the MIT license for self-hosted homelab deployments.
 - **Secondary consumer:** AI diagnostic and coding agents querying NetLens through its read-only `/mcp` endpoint during network troubleshooting.
 
 ## Product Purpose
@@ -34,8 +34,7 @@ Correlates 1-second hop-by-hop probing, allowlisted router syslog, ARP/OUI LAN d
 - **Private access by default:** Backend binds to localhost only; remote access is intended for a private tailnet via Tailscale Serve HTTPS.
 - **Lightweight single-LXC footprint:** Runs as an unprivileged systemd user (`netlens`) with minimal capabilities (`CAP_NET_RAW`, `CAP_NET_BIND_SERVICE`) and bounded storage (SQLite WAL with in-memory temp store, 2048 B syslog payload cap, 7-day raw probe retention, 14-day syslog & DNS threat retention).
 - **Mobile-friendly triage:** Core health, incident, and security views must remain usable on phone screens during an outage.
-- **Self-hostable portability:** Keep product behavior and copy generic enough for other homelab operators rather than hard-coding personal infrastructure identifiers (existing copy that references personal host IDs such as `CT 109` should be generalized over time).
-- **Open decisions:** Open-source licensing, public packaging/release process, and external onboarding documentation are undecided.
+- **Self-hostable portability:** Keep product behavior and copy generic enough for other homelab operators rather than hard-coding personal infrastructure identifiers.
 
 ## Brand Commitments
 
@@ -44,7 +43,7 @@ Correlates 1-second hop-by-hop probing, allowlisted router syslog, ARP/OUI LAN d
 
 ## Evidence on Hand
 
-- Working telemetry collectors, 8 read-only MCP tools, and deterministic A–F security audit scorecard in `backend/netlens/`.
+- Working telemetry collectors, 9 read-only MCP tools, and deterministic A–F security audit scorecard in `backend/netlens/`.
 - Architecture decision record and threat model in `docs/adr/0001-unified-architecture.md` and `docs/PLAN.md`.
 - **Absences:** No external user testimonials, third-party benchmarks, or public case studies exist; future work must not fabricate them.
 

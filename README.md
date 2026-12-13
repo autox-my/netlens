@@ -2,11 +2,12 @@
 
 Self-hosted homelab network forensics, performance optimization, security auditing, and read-only MCP diagnostics — designed for a single Debian LXC or Docker container.
 
-![NetLens Overview — Live Path Health, Parallel DNS Shield, and Latency History](docs/screenshots/overview.png)
+![NetLens Overview — Network Health Pulse, Live Path Health, Parallel DNS Shield, and Inline Read-Only Diagnostics](docs/screenshots/overview.png)
 
 NetLens delivers **Visibility**, **Performance**, and **Security** for your home network:
 
 - **Visibility & Outage Forensics**
+  - **Network Health Pulse (`0–100`)** composite hero unifying WAN path stability, bufferbloat/DNS performance, and security posture with a contextual next action and inline read-only diagnostic correlation (`/api/diagnostics/explain`).
   - 1-second multi-hop ICMP probing (`Router → ISP Gateway → WAN`) with median RTT, P95, jitter, link delta, and automatic root-cause classification (`router` vs `isp` vs `wan`).
   - Live UDP `:514` router remote syslog ingestion and search.
   - LAN device discovery (`arp-scan` / `ip neigh`) with OUI vendor lookup, Private/Randomized MAC detection, AdGuard DNS-based IoT fingerprinting, HTTP app fingerprinting (`Proxmox VE`, `AdGuard Home`, `Forgejo`, `Home Assistant`, etc.), and optional **Proxmox VE read-only API sync**.

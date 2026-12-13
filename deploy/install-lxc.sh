@@ -48,8 +48,10 @@ cp "$INSTALL_DIR/deploy/netlens.service" /etc/systemd/system/netlens.service
 cp "$INSTALL_DIR/deploy/Caddyfile" /etc/caddy/Caddyfile
 
 systemctl daemon-reload
-systemctl enable --now netlens caddy
+systemctl enable netlens caddy
+systemctl restart netlens
+systemctl reload-or-restart caddy
 
 echo ""
 echo "NetLens installed and running on http://$(hostname -I | awk '{print $1}'):8080"
-echo "Edit $ENV_FILE to set NETLENS_ROUTER_IP, NETLENS_SUBNET, and optional integrations, then run: systemctl restart netlens"
+echo "Edit $ENV_FILE to set NETLENS_ROUTER_IP and optional integrations, then run: systemctl restart netlens"

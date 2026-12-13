@@ -14,8 +14,8 @@ Build **NetLens** as a single modular application deployed on one Debian 13 LXC 
 - **Frontend**: React + TypeScript + Vite + Tailwind CSS v4 (Dark Precision / Linear-style), served same-origin behind Caddy (`/api/*` and `/mcp` proxied to `127.0.0.1:8000`).
 
 ## Threat Model
-1. **Unauthorized access**: Backend binds to `127.0.0.1:8000`; external access is exclusively via `tailscale serve` HTTPS on the private tailnet.
+1. **Unauthorized access**: Backend supports optional `NETLENS_API_TOKEN` + loopback-guarded Tailscale identity auth (`NETLENS_TAILSCALE_AUTH=1` behind `tailscale serve` HTTPS), or localhost-only binding behind Caddy.
 2. **MCP abuse / shell injection**: `/mcp` requires `NETLENS_MCP_TOKEN` and executes only parameterized SQLite reads.
-3. **UDP `:514` syslog flood**: Enforces `NETLENS_SYSLOG_ALLOWLIST` (default `192.168.0.1`), 2048 B payload cap, and 14-day retention pruning.
+3. **UDP `:514` syslog flood**: Enforces `NETLENS_SYSLOG_ALLOWLIST` (default `192.168.1.1`), 2048 B payload cap, and 14-day retention pruning.
 4. **Least privilege**: Systemd runs as unprivileged user `netlens` with `AmbientCapabilities=CAP_NET_RAW CAP_NET_BIND_SERVICE` only.
 5. **Test isolation**: Tests enforce `:memory:` or `_test` SQLite paths and never touch production DBs.
