@@ -23,7 +23,7 @@
   --color-scrollbar-thumb: var(--nl-bezel);
   --color-scrollbar-track: var(--nl-canvas);
   scrollbar-color: var(--color-scrollbar-thumb) var(--color-scrollbar-track);
-  font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: "IBM Plex Sans", system-ui, sans-serif;
   caret-color: var(--nl-phosphor);
 }
 
@@ -55,7 +55,6 @@ input:focus-visible,
 .table-wrapper {
   overflow-x: auto;
   container-type: inline-size;
-  -webkit-overflow-scrolling: touch;
 }
 
 .pb-safe {

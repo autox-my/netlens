@@ -1,3 +1,5 @@
+export type NavPage = "overview" | "topology" | "optimize" | "security" | "incidents" | "devices" | "logs";
+
 export interface HopSnapshot {
   hop_id: number;
   role: "router" | "isp" | "wan" | "dns";
@@ -27,7 +29,7 @@ export interface Incident {
   duration_sec: number;
 }
 
-export interface AdGuardSnapshot {
+interface AdGuardSnapshot {
   available: boolean;
   dns_reachable: boolean;
   dns_probe_ms: number | null;
@@ -50,7 +52,7 @@ export interface NetworkHealthPulse {
   security_grade: string | null;
   summary: string;
   next_action_label: string;
-  next_action_target: "overview" | "topology" | "optimize" | "security" | "incidents" | "devices" | "logs";
+  next_action_target: NavPage;
   clean_since: string | null;
   all_clear: boolean;
 }
@@ -59,7 +61,7 @@ export interface DiagnosticExplanation {
   headline: string;
   findings: string[];
   recommended_action: string;
-  recommended_target: "overview" | "topology" | "optimize" | "security" | "incidents" | "devices" | "logs";
+  recommended_target: NavPage;
   mcp_prompt: string;
   masked: boolean;
   generated_at: string;
@@ -79,7 +81,7 @@ export interface OverviewResponse {
   updated_at: string;
 }
 
-export interface TimeseriesPoint {
+interface TimeseriesPoint {
   bucket: string;
   hop_id: number;
   avg_rtt_ms: number | null;
@@ -158,14 +160,14 @@ export interface SecurityAuditReport {
   generated_at: string;
 }
 
-export interface DnsBenchmarkResult {
+interface DnsBenchmarkResult {
   label: string;
   host: string;
   median_ms: number | null;
   success_pct: number;
 }
 
-export interface BufferbloatResult {
+interface BufferbloatResult {
   grade: "A+" | "A" | "B" | "C" | "D" | "F";
   idle_rtt_ms: number | null;
   loaded_rtt_ms: number | null;
@@ -174,7 +176,7 @@ export interface BufferbloatResult {
   upload_mbps: number | null;
 }
 
-export interface MtuResult {
+interface MtuResult {
   target: string;
   optimal_mtu: number | null;
   pppoe_detected: boolean;
@@ -190,14 +192,14 @@ export interface OptimizationRecommendation {
   action: string;
 }
 
-export interface WifiChannelUsage {
+interface WifiChannelUsage {
   channel: number;
   band: "2.4GHz" | "5GHz";
   ap_count: number;
   strongest_dbm: number | null;
 }
 
-export interface WifiAnalysisResult {
+interface WifiAnalysisResult {
   source: "rf_scan" | "syslog_fallback";
   interface: string | null;
   scanned_aps: number;
@@ -260,7 +262,7 @@ export interface TaskDispatchResult {
   duplicate: boolean;
 }
 
-export interface DispatchedTaskItem {
+interface DispatchedTaskItem {
   ts: string;
   dedupe_key: string;
   sink_type: string;

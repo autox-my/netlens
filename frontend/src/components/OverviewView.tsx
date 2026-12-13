@@ -1,6 +1,7 @@
 import { AlertTriangle, ArrowRight, ChevronRight, ShieldCheck } from "lucide-react";
 import type {
   HopSnapshot,
+  NavPage,
   OptimizationReport,
   OverviewResponse,
   SecurityAuditReport,
@@ -10,7 +11,7 @@ import type {
 import { InlineDiagnosticDrawer } from "./InlineDiagnosticDrawer";
 import { ViewLoadingSkeleton } from "./KpiCard";
 import { LatencyChart } from "./LatencyChart";
-import { PulseHero, type NavPage } from "./PulseHero";
+import { PulseHero } from "./PulseHero";
 
 const STATUS_DOT: Record<HopSnapshot["status"], string> = {
   healthy: "bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.6)]",

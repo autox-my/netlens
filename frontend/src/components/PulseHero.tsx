@@ -1,13 +1,13 @@
+import type { ReactNode } from "react";
 import { Activity, ArrowRight, Gauge, Laptop, ShieldCheck } from "lucide-react";
 import type {
+  NavPage,
   NetworkHealthPulse,
   OptimizationReport,
   OverviewResponse,
   SecurityAuditReport,
   SecurityOverviewResponse,
 } from "../types";
-
-export type NavPage = "overview" | "topology" | "optimize" | "security" | "incidents" | "devices" | "logs";
 
 interface Props {
   overview: OverviewResponse;
@@ -230,7 +230,7 @@ function PillarTile({
   sub,
   onClick,
 }: {
-  icon: React.ReactNode;
+  icon: ReactNode;
   label: string;
   value: string;
   sub: string;

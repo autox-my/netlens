@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { Download } from "lucide-react";
 import { api } from "../api";
-import type { DeviceRecord, HopSnapshot, OverviewResponse, PveGuest, PveInventorySnapshot } from "../types";
+import type { DeviceRecord, HopSnapshot, NavPage, OverviewResponse, PveGuest, PveInventorySnapshot } from "../types";
 
 interface Props {
   overview: OverviewResponse | null;
   devices: DeviceRecord[];
-  onNavigate: (page: "overview" | "topology" | "optimize" | "security" | "incidents" | "devices" | "logs") => void;
+  onNavigate: (page: NavPage) => void;
 }
 
 const STATUS_STROKE: Record<string, string> = {
@@ -20,7 +20,7 @@ const COL_ACCENTS = ["#10B981", "#38BDF8", "#A78BFA", "#F59E0B"];
 
 const fmtMs = (v: number | null | undefined) => (v !== null && v !== undefined ? `${v.toFixed(1)} ms` : "—");
 
-const handleKeyActivate = (fn: () => void) => (e: React.KeyboardEvent) => {
+const handleKeyActivate = (fn: () => void) => (e: ReactKeyboardEvent) => {
   if (e.key === "Enter" || e.key === " ") {
     e.preventDefault();
     fn();

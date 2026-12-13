@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type KeyboardEvent } from "react";
 import { Check, Copy, Search, Shield, ShieldAlert, X } from "lucide-react";
 import { api } from "../api";
 import { PORT_HINTS } from "../constants";
@@ -97,7 +97,7 @@ export function DevicesView({ devices, onRefresh }: Props) {
     }
   };
 
-  const handleRenameKeyDown = (e: React.KeyboardEvent<HTMLInputElement>, mac: string) => {
+  const handleRenameKeyDown = (e: KeyboardEvent<HTMLInputElement>, mac: string) => {
     if (e.key === "Enter") {
       void saveName(mac);
     } else if (e.key === "Escape") {

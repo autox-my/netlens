@@ -24,7 +24,7 @@ async function getJson<T>(url: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-export interface AuthSession {
+interface AuthSession {
   auth_required: boolean;
   authenticated: boolean;
   method: string;

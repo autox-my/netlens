@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { ArrowRight, Check, Copy, Sparkles, X } from "lucide-react";
 import { api } from "../api";
-import type { DiagnosticExplanation, OverviewResponse, TimeseriesResponse } from "../types";
-import type { NavPage } from "./PulseHero";
+import type { DiagnosticExplanation, NavPage, OverviewResponse, TimeseriesResponse } from "../types";
 
 interface Props {
   overview: OverviewResponse;

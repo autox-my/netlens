@@ -1,4 +1,4 @@
-import type React from "react";
+import type { ReactNode } from "react";
 
 export function KpiCard({
   icon,
@@ -6,20 +6,15 @@ export function KpiCard({
   value,
   unit,
   sub,
-  onClick,
 }: {
-  icon: React.ReactNode;
+  icon: ReactNode;
   label: string;
   value: string;
   unit?: string;
   sub: string;
-  onClick?: () => void;
 }) {
-  const cls = `flex w-full flex-col justify-between rounded-xl border border-zinc-800/80 bg-[#111113] p-3.5 text-left sm:p-4 ${
-    onClick ? "cursor-pointer transition-colors hover:border-zinc-700 hover:bg-[#141417]" : ""
-  }`;
-  const content = (
-    <>
+  return (
+    <div className="flex w-full flex-col justify-between rounded-xl border border-zinc-800/80 bg-[#111113] p-3.5 text-left sm:p-4">
       <div className="flex items-start justify-between gap-2 text-xs leading-snug text-zinc-400">
         <span className="min-w-0">{label}</span>
         <span className="mt-0.5 shrink-0">{icon}</span>
@@ -29,16 +24,8 @@ export function KpiCard({
         {unit && <span className="text-xs font-normal text-zinc-400 sm:text-sm">{unit}</span>}
       </div>
       <div className="mt-1.5 text-[11px] leading-snug text-zinc-500 sm:text-xs">{sub}</div>
-    </>
+    </div>
   );
-  if (onClick) {
-    return (
-      <button type="button" onClick={onClick} className={cls}>
-        {content}
-      </button>
-    );
-  }
-  return <div className={cls}>{content}</div>;
 }
 
 export function ViewLoadingSkeleton({ label }: { label: string }) {

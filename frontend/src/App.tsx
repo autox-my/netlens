@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Activity, AlertOctagon, Gauge, KeyRound, Laptop, Network, Radar, RefreshCw, ShieldAlert, Terminal, WifiOff } from "lucide-react";
 import { api } from "./api";
 import { DevicesView } from "./components/DevicesView";
@@ -12,6 +12,7 @@ import type {
   DeviceRecord,
   Incident,
   McpInfo,
+  NavPage,
   OptimizationReport,
   OverviewResponse,
   SecurityAuditReport,
@@ -20,18 +21,16 @@ import type {
   TimeseriesResponse,
 } from "./types";
 
-type Page = "overview" | "topology" | "optimize" | "security" | "incidents" | "devices" | "logs";
+const VALID_PAGES: readonly NavPage[] = ["overview", "topology", "optimize", "security", "incidents", "devices", "logs"];
 
-const VALID_PAGES: readonly Page[] = ["overview", "topology", "optimize", "security", "incidents", "devices", "logs"];
-
-function pageFromHash(): Page {
+function pageFromHash(): NavPage {
   const raw = window.location.hash.replace(/^#/, "").trim().toLowerCase();
-  return (VALID_PAGES as readonly string[]).includes(raw) ? (raw as Page) : "overview";
+  return (VALID_PAGES as readonly string[]).includes(raw) ? (raw as NavPage) : "overview";
 }
 
 export function App() {
-  const [page, setPageState] = useState<Page>(() => pageFromHash());
-  const setPage = useCallback((next: Page) => {
+  const [page, setPageState] = useState<NavPage>(() => pageFromHash());
+  const setPage = useCallback((next: NavPage) => {
     setPageState(next);
     if (window.location.hash !== `#${next}`) {
       window.history.pushState(null, "", `#${next}`);
@@ -73,7 +72,7 @@ export function App() {
       .catch(() => setAuthState("authenticated"));
   }, []);
 
-  const handleLogin = async (e: React.FormEvent) => {
+  const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
     setLoggingIn(true);
     setLoginError(null);
@@ -161,7 +160,6 @@ export function App() {
   }, [authState]);
 
   useEffect(() => {
-    const pages: Page[] = ["overview", "topology", "optimize", "security", "incidents", "devices", "logs"];
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
@@ -169,13 +167,13 @@ export function App() {
         return;
       }
       const idx = Number(e.key) - 1;
-      if (idx >= 0 && idx < pages.length) {
-        setPage(pages[idx]);
+      if (idx >= 0 && idx < VALID_PAGES.length) {
+        setPage(VALID_PAGES[idx]);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [setPage]);
 
   if (authState === "login") {
     return (
@@ -225,7 +223,7 @@ export function App() {
           ? { text: "Degraded", cls: "border-amber-500/40 bg-amber-500/15 text-amber-300", dot: "bg-amber-400" }
           : { text: "Operational", cls: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300", dot: "bg-emerald-400" };
 
-  const navItems: Array<{ id: Page; label: string; shortLabel: string; icon: React.ReactNode; badge?: number }> = [
+  const navItems: Array<{ id: NavPage; label: string; shortLabel: string; icon: ReactNode; badge?: number }> = [
     { id: "overview", label: "Overview", shortLabel: "Overview", icon: <Activity className="h-4 w-4 md:h-3.5 md:w-3.5" /> },
     { id: "topology", label: "Topology", shortLabel: "Topology", icon: <Network className="h-4 w-4 md:h-3.5 md:w-3.5" /> },
     { id: "optimize", label: "Optimize", shortLabel: "Optimize", icon: <Gauge className="h-4 w-4 md:h-3.5 md:w-3.5" /> },
@@ -387,4 +385,3 @@ export function App() {
     </div>
   );
 }
-export default App;
