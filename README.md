@@ -46,7 +46,7 @@ NetLens delivers **Visibility**, **Performance**, and **Security** for your home
 git clone https://github.com/autox-my/netlens.git
 cd netlens
 cp .env.example .env
-# Edit .env: set NETLENS_ROUTER_IP, NETLENS_SUBNET, and NETLENS_MCP_TOKEN
+# Edit .env: set NETLENS_ROUTER_IP and NETLENS_MCP_TOKEN
 docker compose up -d --build
 ```
 
@@ -90,7 +90,6 @@ All settings follow Twelve-Factor conventions via `NETLENS_*` environment variab
 | `NETLENS_ROUTER_IP` | `192.168.1.1` | Local LAN gateway IP |
 | `NETLENS_ISP_HOP_IP` | *(empty)* | Optional first ISP hop IP for `router` vs `isp` outage attribution |
 | `NETLENS_WAN_TARGETS` | `1.1.1.1,8.8.8.8,9.9.9.9` | Comma-separated WAN ICMP targets |
-| `NETLENS_SUBNET` | `192.168.1.0/24` | LAN CIDR for device discovery |
 | `NETLENS_SYSLOG_PORT` | `514` | UDP port for router remote syslog (`NETLENS_SYSLOG_ALLOWLIST` restricts senders) |
 | `NETLENS_ADGUARD_URL` | *(empty)* | Optional AdGuard Home URL for DNS stats, threat correlation & `parallel` mode detection |
 | `NETLENS_MCP_TOKEN` | *(empty)* | Bearer token enabling the read-only `/mcp` endpoint |
