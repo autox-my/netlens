@@ -343,7 +343,9 @@ export function App() {
           <OptimizeView latest={optLatest} history={optHistory} onRefresh={loadAll} />
         )}
         {page === "security" && <SecurityView security={security} audit={audit} devices={devices} onRefresh={loadAll} />}
-        {page === "incidents" && <IncidentsView incidents={incidents} uptimePct24h={overview?.uptime_pct_24h} />}
+        {page === "incidents" && (
+          <IncidentsView incidents={incidents} uptimePct24h={overview?.uptime_pct_24h} onNavigate={setPage} />
+        )}
         {page === "devices" && <DevicesView devices={devices} onRefresh={loadAll} />}
         {page === "logs" && (
           <LogsMcpView logs={logs} mcpInfo={mcpInfo} search={logSearch} onSearchChange={setLogSearch} />
