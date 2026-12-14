@@ -178,6 +178,14 @@ class TelemetryService:
     async def list_incidents(self, limit: int = 50) -> list[Incident]:
         return await self.repo.list_incidents(limit=limit)
 
+    async def get_incident_syslog(self, incident_id: int, window_sec: int = 60) -> list[SyslogEntry] | None:
+        inc = await self.repo.get_incident_by_id(incident_id)
+        if inc is None:
+            return None
+        start = inc.started_at - timedelta(seconds=window_sec)
+        end = (inc.ended_at or inc.started_at) + timedelta(seconds=window_sec)
+        return await self.repo.list_syslog_window(start.isoformat(), end.isoformat(), limit=30)
+
     async def build_isp_dossier(self, limit: int = 20, mask: bool = False) -> str:
         """Build a concise Markdown incident report ready for ISP support."""
         overview = await self.get_overview()

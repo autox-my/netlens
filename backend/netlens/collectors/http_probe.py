@@ -15,6 +15,32 @@ HTTPS_PORTS = frozenset({443, 8006, 8443})
 
 _TITLE_RE = re.compile(r"<title[^>]*>(.*?)</title>", re.I | re.S)
 
+GENERIC_TITLES: frozenset[str] = frozenset({
+    "login",
+    "log in",
+    "sign in",
+    "signin",
+    "index",
+    "home",
+    "welcome",
+    "dashboard",
+    "admin",
+    "error",
+    "redirecting",
+    "loading",
+})
+
+
+def is_informative_title(title: str) -> bool:
+    """Return True if an HTML <title> carries meaningful service identity rather than generic chrome."""
+    cleaned = title.strip()
+    if not (2 <= len(cleaned) <= 36):
+        return False
+    low = cleaned.lower()
+    if low in GENERIC_TITLES or low.startswith(("40", "50")):
+        return False
+    return True
+
 SERVICE_SIGNATURES: tuple[tuple[str, str], ...] = (
     ("proxmox virtual environment", "Proxmox VE"),
     ("pve-manager", "Proxmox VE"),
@@ -69,7 +95,7 @@ async def _probe_single_http(client: httpx.AsyncClient, ip: str, port: int) -> s
         matched = match_http_service(title, server_hdr, resp.text)
         if matched:
             return matched
-        if title and 2 <= len(title) <= 36 and not title.lower().startswith("40"):
+        if is_informative_title(title):
             return title
     except Exception:
         return None

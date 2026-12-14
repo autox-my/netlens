@@ -68,6 +68,17 @@ def build_api_router() -> APIRouter:
     ) -> list[Incident]:
         return await _svc(request).list_incidents(limit=limit)
 
+    @router.get("/incidents/{incident_id}/syslog", response_model=list[SyslogEntry])
+    async def incident_syslog(
+        incident_id: int,
+        request: Request,
+        window_sec: int = Query(default=60, ge=10, le=600),
+    ) -> list[SyslogEntry]:
+        logs = await _svc(request).get_incident_syslog(incident_id, window_sec=window_sec)
+        if logs is None:
+            raise HTTPException(status_code=404, detail="Incident not found")
+        return logs
+
     @router.get("/dossier", response_class=PlainTextResponse)
     async def dossier(
         request: Request,

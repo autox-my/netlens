@@ -335,6 +335,11 @@ class NetLensRepository:
         rows = await cursor.fetchall()
         return [self._row_to_incident(row) for row in rows]
 
+    async def get_incident_by_id(self, incident_id: int) -> Incident | None:
+        cursor = await self.conn.execute("SELECT * FROM incidents WHERE id = ?", (incident_id,))
+        row = await cursor.fetchone()
+        return self._row_to_incident(row) if row else None
+
     async def get_open_incident(self) -> Incident | None:
         cursor = await self.conn.execute(
             "SELECT * FROM incidents WHERE status = 'open' ORDER BY started_at DESC LIMIT 1"
@@ -471,6 +476,29 @@ class NetLensRepository:
         cursor = await self.conn.execute(
             f"SELECT * FROM syslog_entries {where} ORDER BY ts DESC LIMIT ?",
             tuple(params),
+        )
+        rows = await cursor.fetchall()
+        return [
+            SyslogEntry(
+                id=row["id"],
+                ts=datetime.fromisoformat(row["ts"]),
+                source_ip=row["source_ip"],
+                severity=row["severity"],
+                module=row["module"],
+                message=row["message"],
+            )
+            for row in rows
+        ]
+
+    async def list_syslog_window(
+        self,
+        start_iso: str,
+        end_iso: str,
+        limit: int = 30,
+    ) -> list[SyslogEntry]:
+        cursor = await self.conn.execute(
+            "SELECT * FROM syslog_entries WHERE ts >= ? AND ts <= ? ORDER BY ts ASC LIMIT ?",
+            (start_iso, end_iso, limit),
         )
         rows = await cursor.fetchall()
         return [
