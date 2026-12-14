@@ -125,6 +125,8 @@ export interface SecurityAlert {
   detail: string;
   status: "open" | "acked" | "resolved";
   acked_at: string | null;
+  insight?: string;
+  suggested_action?: string;
 }
 
 export interface SecurityOverviewResponse {

@@ -394,6 +394,26 @@ export function SecurityView({ security, audit, devices, onRefresh }: Props) {
                       <span className="text-sm font-medium text-zinc-100">{a.title}</span>
                     </div>
                     <p className="text-xs text-zinc-400">{a.detail}</p>
+                    {(a.insight || a.suggested_action) && (
+                      <div className="mt-1.5 space-y-1 rounded-lg border border-zinc-800/80 bg-[#09090B]/70 px-3 py-2 text-xs">
+                        {a.insight && (
+                          <p className="text-zinc-200">
+                            <span className="mr-1.5 font-mono-num text-[10px] uppercase tracking-wider text-zinc-500">
+                              WHAT IT IS
+                            </span>
+                            {a.insight}
+                          </p>
+                        )}
+                        {a.suggested_action && (
+                          <p className="text-emerald-300/90">
+                            <span className="mr-1.5 font-mono-num text-[10px] uppercase tracking-wider text-emerald-500/80">
+                              SUGGESTED
+                            </span>
+                            {a.suggested_action}
+                          </p>
+                        )}
+                      </div>
+                    )}
                     <div className="font-mono-num text-[11px] text-zinc-500">
                       {new Date(a.ts).toLocaleString()} · {a.status}
                     </div>

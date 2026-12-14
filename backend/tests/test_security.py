@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-from datetime import datetime, UTC
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
 
 from netlens.config import Settings
 from netlens.collectors.security_scanner import SecurityScannerWorker
-from netlens.domain.models import AlertCategory, AlertSeverity, DnsThreatEvent, SecurityAlert, SyslogEntry
-from netlens.domain.security import diff_port_baseline, evaluate_dns_burst, evaluate_syslog_security
+from netlens.domain.models import AlertCategory, AlertSeverity, DeviceRecord, DnsThreatEvent, SecurityAlert, SyslogEntry
+from netlens.domain.security import diff_port_baseline, enrich_security_alert, evaluate_dns_burst, evaluate_syslog_security
 from netlens.main import create_app
 from netlens.services.notifier import WebhookNotifier
 from netlens.storage.repository import NetLensRepository
@@ -143,6 +143,16 @@ async def test_security_scanner_and_syslog_indicator(monkeypatch: pytest.MonkeyP
     res = evaluate_syslog_security(entry)
     assert res is not None and res[0] == AlertSeverity.HIGH
 
+    # Benign 802.11w roaming retry (Status = 30) should not raise a HIGH false positive
+    roam_entry = SyslogEntry(
+        ts=now,
+        source_ip="192.168.0.1",
+        severity="info",
+        module="SYSTEM",
+        message="TCSysLog: ap_peer_auth_simple_rsp_gen_and_send() 471: AUTH_RSP - Peer AUTH fail (Status = 30)",
+    )
+    assert evaluate_syslog_security(roam_entry) is None
+
     repo = NetLensRepository(":memory:")
     await repo.connect()
     try:
@@ -160,3 +170,97 @@ async def test_security_scanner_and_syslog_indicator(monkeypatch: pytest.MonkeyP
         assert raised == 2  # 1 rogue_device + 1 critical port_drift
     finally:
         await repo.close()
+
+
+def test_enrich_security_alert_insights_and_actions() -> None:
+    now = datetime.now(UTC)
+
+    # 1. Online rogue_device with Tailscale + Apple Private Relay DNS clues
+    ios_dev = DeviceRecord(
+        mac="6a:0b:4e:e2:26:bf",
+        ip="192.168.1.162",
+        vendor="Private / Randomized MAC",
+        device_type="iPhone / iOS",
+        open_ports=[62078],
+        recent_domains=["log.tailscale.com", "mask.icloud.com"],
+        trusted=False,
+        is_online=True,
+        first_seen=now - timedelta(days=5),
+        last_seen=now,
+    )
+    a_ios = SecurityAlert(
+        ts=now - timedelta(days=5),
+        severity=AlertSeverity.HIGH,
+        category=AlertCategory.ROGUE_DEVICE,
+        dedupe_key="rogue:6a:0b:4e:e2:26:bf",
+        entity="6a:0b:4e:e2:26:bf",
+        title="Untrusted device on LAN: 192.168.1.162",
+        detail="MAC 6a:0b:4e:e2:26:bf is online and not marked Trusted.",
+    )
+    e_ios = enrich_security_alert(a_ios, {ios_dev.mac: ios_dev}, now=now)
+    assert "Tailscale" in e_ios.insight
+    assert "Trust" in e_ios.suggested_action
+
+    # 2. Offline visitor Honor phone
+    visitor = DeviceRecord(
+        mac="aa:60:a0:9b:b0:6c",
+        ip="192.168.1.172",
+        vendor="Private / Randomized MAC",
+        device_type="LAN Client",
+        recent_domains=["connectivitycheck.platform.hihonorcloud.com", "mtalk.google.com"],
+        trusted=False,
+        is_online=False,
+        first_seen=now - timedelta(days=3, minutes=45),
+        last_seen=now - timedelta(days=3),
+    )
+    a_vis = SecurityAlert(
+        ts=now - timedelta(days=3),
+        severity=AlertSeverity.HIGH,
+        category=AlertCategory.ROGUE_DEVICE,
+        dedupe_key="rogue:aa:60:a0:9b:b0:6c",
+        entity="aa:60:a0:9b:b0:6c",
+        title="Untrusted device on LAN: 192.168.1.172",
+        detail="MAC aa:60:a0:9b:b0:6c is online and not marked Trusted.",
+    )
+    e_vis = enrich_security_alert(a_vis, {visitor.mac: visitor}, now=now)
+    assert "Offline" in e_vis.insight and "Honor" in e_vis.insight
+    assert "Safe to Ack" in e_vis.suggested_action
+
+    # 3. Port drift already closed
+    macbook = DeviceRecord(
+        mac="aa:4a:82:5a:33:83",
+        ip="192.168.1.249",
+        custom_name="macbook-2",
+        open_ports=[445, 5000],
+        approved_ports=[445, 5000],
+        trusted=True,
+        is_online=True,
+        first_seen=now - timedelta(days=7),
+        last_seen=now,
+    )
+    a_closed = SecurityAlert(
+        ts=now - timedelta(days=2),
+        severity=AlertSeverity.MEDIUM,
+        category=AlertCategory.PORT_DRIFT,
+        dedupe_key="port_drift:aa:4a:82:5a:33:83:3000",
+        entity="aa:4a:82:5a:33:83",
+        title="Unexpected open port(s) on macbook-2",
+        detail="New TCP port(s) [3000] exposed on 192.168.1.249 (baseline: [445, 5000]).",
+    )
+    e_closed = enrich_security_alert(a_closed, {macbook.mac: macbook}, now=now)
+    assert "already closed" in e_closed.insight
+    assert "Safe to Ack" in e_closed.suggested_action
+
+    # 4. Router syslog benign Status = 30
+    a_roam = SecurityAlert(
+        ts=now,
+        severity=AlertSeverity.HIGH,
+        category=AlertCategory.ROUTER_SYSLOG,
+        dedupe_key="syslog:192.168.1.1:SYSTEM:roam",
+        entity="192.168.1.1",
+        title="Router security event (SYSTEM)",
+        detail="ap_peer_auth_simple_rsp_gen_and_send() 471: AUTH_RSP - Peer AUTH fail (Status = 30)",
+    )
+    e_roam = enrich_security_alert(a_roam, {}, now=now)
+    assert "802.11" in e_roam.insight
+    assert "Safe to Ack" in e_roam.suggested_action

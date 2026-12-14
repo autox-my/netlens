@@ -129,6 +129,8 @@ class SecurityAlert(BaseModel):
     detail: str
     status: AlertStatus = AlertStatus.OPEN
     acked_at: datetime | None = None
+    insight: str = ""
+    suggested_action: str = ""
 
 
 class DnsThreatEvent(BaseModel):

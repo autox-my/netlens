@@ -32,7 +32,7 @@ from netlens.domain.privacy import (
     mask_sensitive_text,
     parse_router_firmware_syslogs,
 )
-from netlens.domain.security import diff_port_baseline
+from netlens.domain.security import diff_port_baseline, enrich_security_alert
 from netlens.services.notifier import WebhookNotifier
 from netlens.services.task_router import (
     TaskDispatchRequest,
@@ -262,6 +262,9 @@ class TelemetryService:
         )
         untrusted = sum(1 for d in devices if not d.trusted)
 
+        devices_by_mac = {d.mac.lower(): d for d in devices}
+        enriched_alerts = [enrich_security_alert(a, devices_by_mac) for a in alerts]
+
         return SecurityOverviewResponse(
             open_high_crit=open_high_crit,
             open_total=len(open_alerts),
@@ -269,7 +272,7 @@ class TelemetryService:
             dns_blocks_24h=dns_total,
             untrusted_devices=untrusted,
             webhook_configured=bool(self.notifier and self.notifier.configured),
-            alerts=alerts,
+            alerts=enriched_alerts,
             top_blocked_clients=enriched_clients,
             top_blocked_domains=top_domains,
             updated_at=datetime.now(UTC),
@@ -281,7 +284,10 @@ class TelemetryService:
         status: str | None = None,
         severity: str | None = None,
     ) -> list[SecurityAlert]:
-        return await self.repo.list_security_alerts(limit=limit, status=status, severity=severity)
+        alerts = await self.repo.list_security_alerts(limit=limit, status=status, severity=severity)
+        devices = await self.repo.list_devices()
+        devices_by_mac = {d.mac.lower(): d for d in devices}
+        return [enrich_security_alert(a, devices_by_mac) for a in alerts]
 
     async def ack_security_alert(self, alert_id: int) -> SecurityAlert | None:
         return await self.repo.ack_security_alert(alert_id)
