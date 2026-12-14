@@ -1,0 +1,40 @@
+schema: intentgate.lock/1
+id: 01M9SES0XQXXJ7NKWDA3Y11YKE
+revision: 1
+base_ref: main
+root_intent:
+  sha256: fc73899419b5800d0cf523197b5778194cf6d20e372ff22638ca777f1c6449cb
+  source: antigravity-session
+  redactions: 0
+criteria:
+  - id: C1
+    text: Backend exposes read-only GET /api/incidents/{id}/syslog (±60s window) and filters generic Login/Index HTTP titles with passing TDD tests and >=70% coverage
+    footprint:
+      - backend/netlens/storage/repository.py
+      - backend/netlens/services/telemetry.py
+      - backend/netlens/api/routes.py
+      - backend/netlens/collectors/http_probe.py
+      - backend/tests/test_incidents_devices_redesign.py
+  - id: C2
+    text: IncidentsView renders Forensics Summary Hero, 7-day Cadence Strip, root-cause filters, and expandable ±60s syslog drawer using --nl-* tokens
+    footprint:
+      - frontend/src/api.ts
+      - frontend/src/App.tsx
+      - frontend/src/components/IncidentsView.tsx
+  - id: C3
+    text: DevicesView renders Fleet Posture Strip, / keyboard shortcut, counted filters, sort selector, 6-column de-noised table, and expandable row details
+    footprint:
+      - frontend/src/components/DevicesView.tsx
+ratification:
+  ratifier: git:fadhli.dasril@gmail.com
+  ratified_at: "2026-12-14T05:00:32Z"
+  method: hook
+  review_duration_ms: 77298
+  drafted_by: antigravity/gemini-4-neon-medium
+plan_review:
+  status: unavailable
+  omissions: 0
+  additions: 0
+  weakenings: 0
+amendments: []
+hash: sha256:9afd79210df9a3bacd9241d6e3f785154838afdf1607729beeef2811224f6129

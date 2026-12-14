@@ -26,6 +26,7 @@ from netlens.services.notifier import WebhookNotifier
 from netlens.services.task_router import TaskRouterService
 from netlens.services.telemetry import TelemetryService
 from netlens.storage.repository import NetLensRepository
+from netlens.storage.write_queue import SyslogWriteQueue
 
 logger = logging.getLogger(__name__)
 
@@ -36,9 +37,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        repo = NetLensRepository(cfg.db_path)
+        repo = NetLensRepository(
+            cfg.db_path,
+            busy_timeout_ms=cfg.sqlite_busy_timeout_ms,
+            wal_autocheckpoint=cfg.sqlite_wal_autocheckpoint,
+        )
         await repo.connect()
         await repo.seed_hops(cfg.default_hops())
+        syslog_queue = SyslogWriteQueue(
+            repo=repo,
+            maxsize=cfg.syslog_queue_maxsize,
+            batch_size=cfg.syslog_batch_size,
+            flush_interval_ms=cfg.syslog_flush_interval_ms,
+        )
 
         adguard = AdGuardPoller(
             base_url=cfg.adguard_url,
@@ -71,10 +82,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             pve_token_id=cfg.pve_token_id,
             pve_token_secret=cfg.pve_token_secret,
             pve_verify_tls=cfg.pve_verify_tls,
+            syslog_queue=syslog_queue,
         )
 
         app.state.settings = cfg
         app.state.repo = repo
+        app.state.syslog_queue = syslog_queue
         app.state.service = service
 
         tasks: list[asyncio.Task] = []
@@ -108,12 +121,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             tasks.append(asyncio.create_task(sec_scanner.run_forever(), name="security-scanner"))
             tasks.append(asyncio.create_task(dns_threats.run_forever(), name="adguard-threats"))
             if cfg.syslog_enabled:
+                syslog_queue.start()
                 syslog_transport = await start_syslog_server(
                     repo=repo,
                     host=cfg.syslog_host,
                     port=cfg.syslog_port,
                     allowlist=cfg.parsed_syslog_allowlist(),
                     max_bytes=cfg.syslog_max_bytes,
+                    write_queue=syslog_queue,
                 )
 
         try:
@@ -121,6 +136,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             if syslog_transport is not None:
                 syslog_transport.close()
+            await syslog_queue.stop()
             for task in tasks:
                 task.cancel()
             if tasks:

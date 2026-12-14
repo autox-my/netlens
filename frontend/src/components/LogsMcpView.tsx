@@ -58,6 +58,25 @@ export function LogsMcpView({ logs, mcpInfo, search, onSearchChange }: Props) {
               Point your router&apos;s Remote Syslog to this NetLens host IP (UDP{" "}
               {mcpInfo?.syslog_port ?? 514})
             </p>
+            {mcpInfo?.syslog_ingestion && (
+              <div className="mt-1.5 flex flex-wrap items-center gap-2 font-mono-num text-[11px]">
+                <span
+                  className={
+                    mcpInfo.syslog_ingestion.dropped_total > 0
+                      ? "rounded border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 text-amber-300"
+                      : "rounded border border-zinc-800 bg-zinc-900/70 px-1.5 py-0.5 text-zinc-400"
+                  }
+                >
+                  {mcpInfo.syslog_ingestion.dropped_total > 0
+                    ? `Backpressure: ${mcpInfo.syslog_ingestion.dropped_total.toLocaleString()} dropped`
+                    : "WAL queue healthy · 0 dropped"}
+                </span>
+                <span className="text-zinc-500">
+                  queue {mcpInfo.syslog_ingestion.queue_depth}/{mcpInfo.syslog_ingestion.queue_capacity} ·{" "}
+                  {mcpInfo.syslog_ingestion.flushed_total.toLocaleString()} flushed
+                </span>
+              </div>
+            )}
           </div>
           <div className="relative w-full sm:w-auto sm:min-w-[200px]">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />

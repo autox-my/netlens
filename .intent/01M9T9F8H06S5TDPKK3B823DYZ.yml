@@ -1,0 +1,49 @@
+schema: intentgate.lock/1
+id: 01M9T9F8H06S5TDPKK3B823DYZ
+revision: 1
+base_ref: main
+root_intent:
+  sha256: 21320433683aa52d0446705e99003ee28323aec3d32ced05c5f583c4e5189f3f
+  source: antigravity-session
+  redactions: 0
+criteria:
+  - id: C1
+    text: SQLite repository enforces explicit busy_timeout, wal_autocheckpoint, WAL checkpoint hygiene, write serialization, and a dedicated read-only WAL connection for file-backed DBs
+    footprint:
+      - backend/netlens/config.py
+      - backend/netlens/storage/repository.py
+      - .env.example
+  - id: C2
+    text: Bounded async SyslogWriteQueue batches UDP :514 writes into WAL transactions with honest dropped-event accounting exposed via /api/health, /api/mcp/info, /api/overview, and read-only /mcp
+    footprint:
+      - backend/netlens/storage/write_queue.py
+      - backend/netlens/collectors/syslog.py
+      - backend/netlens/domain/models.py
+      - backend/netlens/services/telemetry.py
+      - backend/netlens/api/routes.py
+      - backend/netlens/main.py
+      - frontend/src/types.ts
+      - frontend/src/components/LogsMcpView.tsx
+  - id: C3
+    text: Synthetic syslog-storm TDD stress test proves zero SQLITE_BUSY errors and exact dropped-event accounting under concurrent probe writes and reads, REQ-0013 passes req canon, and ./scripts/check.sh ends verdict GREEN
+    footprint:
+      - claims/REQ-0013.yml
+      - backend/tests/test_wal_resilience.py
+      - backend/tests/test_syslog.py
+  - id: C4
+    text: Completed misplaced NetLens intent locks are migrated cleanly from proxmox/.intent/ into netlens/.intent/
+    footprint:
+      - .intent/*.yml
+ratification:
+  ratifier: git:fadhli.dasril@gmail.com
+  ratified_at: "2026-12-14T12:47:04Z"
+  method: hook
+  review_duration_ms: 61382
+  drafted_by: antigravity/gemini-4-neon-medium
+plan_review:
+  status: unavailable
+  omissions: 0
+  additions: 0
+  weakenings: 0
+amendments: []
+hash: sha256:683074e979fd0bf5d1b840a07b1f811378eb9bfbf364c8cbdd44cbdbc9183ba5

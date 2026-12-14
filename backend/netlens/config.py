@@ -34,6 +34,12 @@ class Settings(BaseSettings):
     syslog_port: int = 514
     syslog_allowlist: str = "192.168.1.1"
     syslog_max_bytes: int = 2048
+    syslog_queue_maxsize: int = Field(default=2048, ge=64, le=100000)
+    syslog_batch_size: int = Field(default=100, ge=1, le=2000)
+    syslog_flush_interval_ms: int = Field(default=250, ge=10, le=5000)
+
+    sqlite_busy_timeout_ms: int = Field(default=5000, ge=500, le=60000)
+    sqlite_wal_autocheckpoint: int = Field(default=1000, ge=100, le=50000)
 
     adguard_url: str = ""
     adguard_user: str = ""

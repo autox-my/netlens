@@ -18,6 +18,7 @@ from netlens.domain.models import (
     DnsThreatEvent,
     HopSnapshot,
     Incident,
+    IngestionStats,
     OverviewResponse,
     SecurityAlert,
     SecurityOverviewResponse,
@@ -41,6 +42,7 @@ from netlens.services.task_router import (
     TaskStatusResponse,
 )
 from netlens.storage.repository import NetLensRepository
+from netlens.storage.write_queue import SyslogWriteQueue
 
 
 class TelemetryService:
@@ -61,6 +63,7 @@ class TelemetryService:
         pve_token_id: str = "",
         pve_token_secret: str = "",
         pve_verify_tls: bool = False,
+        syslog_queue: SyslogWriteQueue | None = None,
     ) -> None:
         self.repo = repo
         self.adguard = adguard
@@ -75,8 +78,14 @@ class TelemetryService:
         self.pve_token_id = pve_token_id
         self.pve_token_secret = pve_token_secret
         self.pve_verify_tls = pve_verify_tls
+        self.syslog_queue = syslog_queue
         self._privacy_cache: tuple[datetime, NetworkPrivacySnapshot] | None = None
         self._pve_cache: tuple[datetime, PveInventorySnapshot] | None = None
+
+    def get_ingestion_stats(self) -> IngestionStats:
+        if self.syslog_queue is None:
+            return IngestionStats()
+        return self.syslog_queue.snapshot()
 
     async def get_hop_snapshots(self, minutes: int = 5) -> list[HopSnapshot]:
         targets = await self.repo.list_hops()
@@ -149,6 +158,7 @@ class TelemetryService:
             syslog_count_24h=syslog_24h,
             adguard=adguard_snap,
             pulse=pulse,
+            ingestion=self.get_ingestion_stats(),
             updated_at=now,
         )
 

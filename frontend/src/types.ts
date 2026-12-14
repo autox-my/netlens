@@ -67,6 +67,17 @@ export interface DiagnosticExplanation {
   generated_at: string;
 }
 
+export interface IngestionStats {
+  queue_depth: number;
+  queue_capacity: number;
+  enqueued_total: number;
+  flushed_total: number;
+  batches_flushed: number;
+  dropped_total: number;
+  flush_errors: number;
+  last_drop_at: string | null;
+}
+
 export interface OverviewResponse {
   overall_status: "healthy" | "degraded" | "outage";
   uptime_pct_24h: number;
@@ -78,6 +89,7 @@ export interface OverviewResponse {
   syslog_count_24h: number;
   adguard: AdGuardSnapshot;
   pulse?: NetworkHealthPulse | null;
+  ingestion?: IngestionStats | null;
   updated_at: string;
 }
 
@@ -243,6 +255,7 @@ export interface McpInfo {
   read_only: boolean;
   syslog_port: number;
   syslog_allowlist: string[];
+  syslog_ingestion?: IngestionStats;
 }
 
 export interface TaskDispatchRequest {

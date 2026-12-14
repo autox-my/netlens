@@ -39,8 +39,12 @@ def build_api_router() -> APIRouter:
     router = APIRouter(prefix="/api", tags=["api"])
 
     @router.get("/health")
-    async def health() -> dict[str, str]:
-        return {"status": "ok", "service": "netlens"}
+    async def health(request: Request) -> dict:
+        return {
+            "status": "ok",
+            "service": "netlens",
+            "ingestion": _svc(request).get_ingestion_stats().model_dump(mode="json"),
+        }
 
     @router.get("/overview", response_model=OverviewResponse)
     async def overview(request: Request) -> OverviewResponse:
@@ -209,6 +213,7 @@ def build_api_router() -> APIRouter:
             "read_only": True,
             "syslog_port": settings.syslog_port,
             "syslog_allowlist": sorted(settings.parsed_syslog_allowlist()),
+            "syslog_ingestion": _svc(request).get_ingestion_stats().model_dump(mode="json"),
         }
 
     @router.get("/stream")

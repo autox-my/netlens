@@ -10,6 +10,7 @@ from datetime import datetime, UTC
 from netlens.domain.models import AlertCategory, SecurityAlert, SyslogEntry
 from netlens.domain.security import evaluate_syslog_security
 from netlens.storage.repository import NetLensRepository
+from netlens.storage.write_queue import SyslogWriteQueue
 
 logger = logging.getLogger(__name__)
 
@@ -66,22 +67,27 @@ def parse_syslog_packet(
 
 
 class SyslogDatagramProtocol(asyncio.DatagramProtocol):
-    """Async UDP protocol that persists allowlisted syslog datagrams."""
+    """Async UDP protocol that routes allowlisted syslog datagrams into a bounded write queue."""
 
     def __init__(
         self,
         repo: NetLensRepository,
         allowlist: set[str],
         max_bytes: int = 2048,
+        write_queue: SyslogWriteQueue | None = None,
     ) -> None:
         self.repo = repo
         self.allowlist = allowlist
         self.max_bytes = max_bytes
+        self.write_queue = write_queue
 
     def datagram_received(self, data: bytes, addr: tuple[str, int]) -> None:
         source_ip = addr[0]
         entry = parse_syslog_packet(data, source_ip, self.allowlist, self.max_bytes)
         if entry is None:
+            return
+        if self.write_queue is not None:
+            self.write_queue.enqueue(entry)
             return
         asyncio.create_task(self._store(entry))
 
@@ -111,12 +117,13 @@ async def start_syslog_server(
     port: int,
     allowlist: set[str],
     max_bytes: int = 2048,
+    write_queue: SyslogWriteQueue | None = None,
 ) -> asyncio.DatagramTransport | None:
     """Start UDP syslog server, failing gracefully if port cannot be bound."""
     loop = asyncio.get_running_loop()
     try:
         transport, _ = await loop.create_datagram_endpoint(
-            lambda: SyslogDatagramProtocol(repo, allowlist, max_bytes),
+            lambda: SyslogDatagramProtocol(repo, allowlist, max_bytes, write_queue=write_queue),
             local_addr=(host, port),
         )
         logger.info("Syslog UDP listener bound on %s:%d (allowlist=%s)", host, port, sorted(allowlist))

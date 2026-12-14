@@ -1,0 +1,12 @@
+schema: req.claim/4
+claim_id: REQ-0013
+statement: "The SQLite WAL ingestion pipeline shall buffer UDP syslog bursts in a bounded write-batching queue with explicit busy_timeout and WAL checkpoint hygiene, zero SQLITE_BUSY errors under concurrent collector and read load, and honest dropped-event accounting."
+applicability: []
+relations: []
+rationale:
+  source: docs/adr/0001-unified-architecture.md
+  date: 2026-12-14
+  rejected_alternatives: []
+  assumptions: []
+tests:
+  - tests.test_wal_resilience::test_syslog_storm_backpressure_and_concurrent_reads

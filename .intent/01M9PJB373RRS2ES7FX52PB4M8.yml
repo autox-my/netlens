@@ -1,0 +1,52 @@
+schema: intentgate.lock/1
+id: 01M9PJB373RRS2ES7FX52PB4M8
+revision: 1
+base_ref: main
+root_intent:
+  sha256: 6bee186440fc1d22dbe3d333ca06ad3e75f6126ab4ed1eac1497d06acc7bba12
+  source: antigravity-session
+  redactions: 0
+criteria:
+  - id: C1
+    text: PRODUCT.md, DESIGN.md, claims/REQ-0012.yml, and scripts/check.sh encode the Network Health Pulse, explicit Overview cut list, and verification gate
+    footprint:
+      - PRODUCT.md
+      - DESIGN.md
+      - claims/REQ-0012.yml
+      - scripts/check.sh
+  - id: C2
+    text: Backend computes deterministic Network Health Pulse (0-100) and serves read-only GET /api/diagnostics/explain with >=70% pytest coverage
+    footprint:
+      - backend/netlens/domain/pulse.py
+      - backend/netlens/domain/models.py
+      - backend/netlens/services/telemetry.py
+      - backend/netlens/api/routes.py
+      - backend/tests/test_pulse_diagnostics.py
+  - id: C3
+    text: Overview screen passes the 3-Question Test with Network Health Pulse hero, cut Router Syslog KPI, Insight+Action pairing, rewarding All-Clear state, and inline contextual AI trigger while preserving --nl-* tokens and grid-cols-7 mobile nav
+    footprint:
+      - frontend/src/App.tsx
+      - frontend/src/api.ts
+      - frontend/src/types.ts
+      - frontend/src/components/OverviewView.tsx
+      - frontend/src/components/LatencyChart.tsx
+      - frontend/src/components/IncidentsView.tsx
+      - frontend/src/components/PulseHero.tsx
+      - frontend/src/components/InlineDiagnosticDrawer.tsx
+  - id: C4
+    text: Empirical Visual Gate passes at 1440px desktop and 390px mobile across normal, spike/error, and empty/all-clear states with zero console/network errors and ./scripts/check.sh verdict GREEN
+    footprint:
+      - docs/screenshots/*.png
+ratification:
+  ratifier: git:fadhli.dasril@gmail.com
+  ratified_at: "2026-12-13T02:05:07Z"
+  method: hook
+  review_duration_ms: 581461
+  drafted_by: antigravity/gemini-4-neon-medium
+plan_review:
+  status: unavailable
+  omissions: 0
+  additions: 0
+  weakenings: 0
+amendments: []
+hash: sha256:473f88980d233469a20f7562705063697d10b641d5f48de61d5349265f76afe6

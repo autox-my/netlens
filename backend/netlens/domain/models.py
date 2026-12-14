@@ -202,6 +202,17 @@ class DiagnosticExplanation(BaseModel):
     generated_at: datetime
 
 
+class IngestionStats(BaseModel):
+    queue_depth: int = 0
+    queue_capacity: int = 0
+    enqueued_total: int = 0
+    flushed_total: int = 0
+    batches_flushed: int = 0
+    dropped_total: int = 0
+    flush_errors: int = 0
+    last_drop_at: datetime | None = None
+
+
 class OverviewResponse(BaseModel):
     overall_status: str
     uptime_pct_24h: float
@@ -213,4 +224,5 @@ class OverviewResponse(BaseModel):
     syslog_count_24h: int
     adguard: AdGuardSnapshot
     pulse: NetworkHealthPulse | None = None
+    ingestion: IngestionStats | None = None
     updated_at: datetime
