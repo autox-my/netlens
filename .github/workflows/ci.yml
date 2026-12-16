@@ -130,9 +130,9 @@ jobs:
             badge="FAIL"
           fi
 
-          pytest_summary=$(grep -E "passed|failed|error" ci-reports/backend.log 2>/dev/null | tail -n 1 || echo "no pytest summary captured")
-          cov_summary=$(grep -E "^TOTAL|Total coverage:" ci-reports/backend.log 2>/dev/null | tail -n 1 || echo "n/a")
-          build_summary=$(grep -E "built in|dist/assets/index-" ci-reports/frontend.log 2>/dev/null | tail -n 3 || echo "no build output captured")
+          pytest_summary=$(sed -E 's/\x1b\[[0-9;]*m//g' ci-reports/backend.log 2>/dev/null | grep -E "passed|failed|error" | tail -n 1 || echo "no pytest summary captured")
+          cov_summary=$(sed -E 's/\x1b\[[0-9;]*m//g' ci-reports/backend.log 2>/dev/null | grep -E "^TOTAL|Total coverage:" | tail -n 1 || echo "n/a")
+          build_summary=$(sed -E 's/\x1b\[[0-9;]*m//g' ci-reports/frontend.log 2>/dev/null | grep -E "dist/index\.html|dist/assets/index-|built in" | tail -n 5 || echo "no build output captured")
 
           {
             echo "# NetLens Verification Report — \`$overall\` ($badge)"
