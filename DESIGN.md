@@ -118,186 +118,174 @@ components:
 
 # Design System: NetLens
 
+> **Rule Levels (RFC 2119):** **MUST** = mandatory requirement; **MUST-NOT** = absolute prohibition; **SHOULD** = default standard unless a documented exception applies.
+> Token and component prop tables below are machine-generated from `frontend/src/index.css`, `.impeccable/design.json`, and `frontend/src/components/*.tsx` via `node scripts/gen-design-docs.mjs` and drift-checked in `./scripts/check.sh`.
+
 ## Overview
 
 **Creative North Star: "The Rackmount Oscilloscope"**
 
-NetLens is an austere, forensic, and calm dark-room diagnostic instrument where network signals speak first. Every chrome decision recedes into matte obsidian and zinc surfaces so that a single millisecond spike, packet-loss percentage, or untrusted MAC address registers immediately during a 2 AM outage triage — whether viewed on a desktop monitor or a phone screen.
+NetLens is an austere, forensic, dark-room diagnostic instrument where network signals speak first. Chrome **MUST** recede into matte obsidian and zinc surfaces so that a single millisecond spike, packet-loss percentage, or untrusted MAC address registers immediately during a 2 AM outage triage on desktop (`1440px`) or mobile (`390px`).
 
-Visual restraint is functional rather than decorative. The interface avoids consumer-router gloss, loud neon dashboards, and decorative gradients. Color is earned exclusively by live telemetry state, link medium, or security severity, while tabular monospace numerals keep shifting metrics locked to a steady vertical rhythm.
-
-**Key Characteristics:**
-- Matte obsidian and zinc tonal layering separated by crisp 1px hairlines.
-- Semantic signal accents reserved strictly for health, severity, link class, and chart series.
-- Tabular `JetBrains Mono` numerals paired with compact `IBM Plex Sans` interface copy.
-- Flat-by-default panels with ambient glow confined to live LED indicators and floating chart tooltips.
-- Refined, restrained controls that stay quiet at rest and surface tint only when state or action demands attention.
+The interface **MUST-NOT** use consumer-router gloss, loud neon dashboards, or decorative gradients. Color **MUST** be earned exclusively by live telemetry state, link medium, or security severity, while tabular monospace numerals **MUST** keep shifting metrics locked to a steady vertical rhythm.
 
 ## Core Values: Visibility, Performance, Security
 
-NetLens's design decisions filter through three core values that apply equally to **the network NetLens operates** and **the interface itself**:
+- **Visibility (No black boxes):** Every connected asset, hop, syslog stream, and DNS check **MUST** render an explicit, honest state. Live telemetry **MUST** display freshness/cadence, distinguish live-discovered data from static layout metadata, and surface stale or offline states via non-blocking banners (`aria-live="polite"`).
+- **Performance (Fast network, zero-jank UI):** Optimization views **MUST** pair raw measurements (bufferbloat grade, loaded RTT delta, DNS upstream latency, Path MTU, Wi-Fi channel congestion) with concrete actions. Dynamic numbers **MUST** apply `tabular-nums` (`.font-mono-num`) to prevent layout shift during live SSE updates.
+- **Security (Quiet background guardianship):** Semantic grades (`A`–`F`) **MUST** map honestly to severity rather than defaulting to emerald, and `Mask PII` **MUST** default to `ON` across shareable diagnostic exports.
 
-- **Visibility (No black boxes):** Every connected asset, hop, syslog stream, and DNS check has an explicit, honest state. Live telemetry displays freshness/cadence, distinguishes live-discovered data from static layout metadata, and surfaces stale or offline states immediately via non-blocking banners (`aria-live="polite"`).
-- **Performance (Fast network, zero-jank UI):** Optimization views pair raw measurements (bufferbloat grade, loaded RTT delta, DNS upstream latency, Path MTU, Wi-Fi channel congestion) with concrete actions. In the UI, `tabular-nums` prevents layout shift during 1-second SSE updates, and keyboard (`1`–`7`) + single-row mobile bottom navigation keep triage sub-second.
-- **Security (Quiet background guardianship):** NetLens works continuously in the background—monitoring rogue MACs, 15-minute port drift, and DNS threat blocks—so the operator feels the network is safer without noisy alarm fatigue. Clean baselines communicate calm active watchfulness, semantic grades (`A`–`F`) never masquerade in uniform green, and `Mask PII` stays consistent across shareable exports.
+## Colors & Machine-Literal Token Reference
 
-## Colors
+All colors **MUST** reference the semantic CSS custom properties in `frontend/src/index.css` (kept in strict hex parity with `.impeccable/design.json`). Views **MUST-NOT** introduce ad-hoc hex colors outside this ladder.
 
-The palette pairs a tightly stepped dark zinc housing with five high-legibility signal hues that map directly to network health, security posture, and physical link types.
+<!-- BEGIN GENERATED:TOKENS -->
+| CSS Token | Value | Resolved / Role | `.impeccable/design.json` Slug |
+| :--- | :--- | :--- | :--- |
+| `--nl-canvas` | `#09090b` | `#09090b (neutral)` | `obsidian-canvas` |
+| `--nl-console` | `#0c0c0e` | `#0c0c0e (neutral)` | `console-well` |
+| `--nl-slate` | `#111113` | `#111113 (neutral)` | `rack-slate` |
+| `--nl-chassis` | `#18181b` | `#18181b (neutral)` | `chassis-zinc` |
+| `--nl-hairline` | `#27272a` | `#27272a (neutral)` | `hairline-zinc` |
+| `--nl-bezel` | `#3f3f46` | `#3f3f46 (neutral)` | `bezel-zinc` |
+| `--nl-muted` | `#71717a` | `#71717a (neutral)` | `muted-ash` |
+| `--nl-silver` | `#a1a1aa` | `#a1a1aa (neutral)` | `secondary-silver` |
+| `--nl-white` | `#fafafa` | `#fafafa (neutral)` | `instrument-white` |
+| `--nl-emerald` | `#10b981` | `#10b981 (primary)` | `signal-emerald` |
+| `--nl-phosphor` | `#34d399` | `#34d399 (primary)` | `phosphor-emerald` |
+| `--nl-sky` | `#38bdf8` | `#38bdf8 (secondary)` | `fiber-sky` |
+| `--nl-amber` | `#f59e0b` | `#f59e0b (tertiary)` | `alert-amber` |
+| `--nl-rose` | `#f43f5e` | `#f43f5e (tertiary)` | `fault-rose` |
+| `--nl-violet` | `#a78bfa` | `#a78bfa (secondary)` | `mesh-violet` |
+| `--bg-canvas` | `var(--nl-canvas)` | `#09090b` | alias |
+| `--bg-surface` | `var(--nl-slate)` | `#111113` | alias |
+| `--border-subtle` | `var(--nl-hairline)` | `#27272a` | alias |
+| `--color-scrollbar-thumb` | `var(--nl-bezel)` | `#3f3f46` | alias |
+| `--color-scrollbar-track` | `var(--nl-canvas)` | `#09090b` | alias |
+<!-- END GENERATED:TOKENS -->
 
-### Primary
-- **Signal Emerald** (`signal-emerald`): Nominal health, healthy hop strokes, Ethernet 1G links, trusted devices, and approval actions.
-- **Phosphor Emerald** (`phosphor-emerald`): Active header radar mark, glowing healthy LED dots, inline hover links, and positive confirmation text on dark surfaces.
-
-### Secondary
-- **Fiber Sky** (`fiber-sky`): WAN and GPON fiber links, Wi-Fi 6 client indicators, LAN device counts, notice-level syslog entries, and Grade B audit badges.
-- **Mesh Violet** (`mesh-violet`): AdGuard DNS telemetry accents, Tailscale mesh links, WAN incident badges, and tertiary chart series.
-
-### Tertiary
-- **Alert Amber** (`alert-amber`): Degraded path states, warning-level syslog, untrusted or newly discovered devices, and unexpected open-port drift.
-- **Fault Rose** (`fault-rose`): Active outages, critical security alerts, packet loss greater than zero, router-attributed incidents, and Grade F audit badges.
-
-### Neutral
-- **Obsidian Canvas** (`obsidian-canvas`): Page backdrop, recessed search wells, segmented filter tracks, and nested hop telemetry cards.
-- **Console Well** (`console-well`): Scrollable raw router syslog stream backdrop.
-- **Rack Slate** (`rack-slate`): Primary section panels, KPI cards, alert rows, data table shells, and the segmented primary navigation bar.
-- **Chassis Zinc** (`chassis-zinc`): Secondary buttons, inset topology nodes, folder tabs, and elevated table hover states.
-- **Hairline Zinc** (`hairline-zinc`): Default 1px structural borders, table dividers, chart gridlines, and active segmented-control pills.
-- **Bezel Zinc** (`bezel-zinc`): Secondary button borders, focused search borders, floating tooltip borders, and scrollbar thumbs.
-- **Muted Ash** (`muted-ash`): Timestamps, metric captions, placeholder text, and secondary metadata.
-- **Secondary Silver** (`secondary-silver`): Inactive navigation labels, table headers, and explanatory subtitles.
-- **Instrument White** (`instrument-white`): Primary headings, active navigation labels, KPI figures, and log messages.
-
-### Named Rules
-**The Signal-Only Color Rule.** Chromatic hues appear only to communicate live status, security severity, link class, or chart series differentiation. Decorative gradients, brand hero washes, and unmotivated colored backgrounds are prohibited.
-
-**The Tinted-Glass Semantics Rule.** Status pills, severity badges, and semantic action buttons use translucent fills (10%–15% opacity) paired with 30%–50% opacity borders in the same hue rather than solid saturated blocks, keeping dark-room luminance balanced.
+### Color Rules
+- **The Signal-Only Color Rule:** Chromatic hues (`--nl-emerald`, `--nl-phosphor`, `--nl-sky`, `--nl-violet`, `--nl-amber`, `--nl-rose`) **MUST** appear only to communicate live status, security severity, link class, or chart series differentiation. Decorative gradients, brand hero washes, and unmotivated colored backgrounds **MUST-NOT** be used.
+- **The Tinted-Glass Semantics Rule:** Status pills, severity badges, and semantic action buttons **MUST** use translucent fills (`10%`–`15%` opacity) paired with `30%`–`50%` opacity borders in the same hue rather than solid saturated blocks.
+- **Never-Hue-Alone Rule:** Every chromatic status indicator **MUST** pair color with an explicit icon or text label.
 
 ## Typography
 
-**Display Font:** JetBrains Mono (with `ui-monospace, SFMono-Regular, monospace` fallback) — used for large KPI readouts and audit grades
-**Body Font:** IBM Plex Sans (with `-apple-system, BlinkMacSystemFont, sans-serif` fallback)
-**Label/Mono Font:** JetBrains Mono (with `font-variant-numeric: tabular-nums`)
+- **Display Font:** `JetBrains Mono` (`ui-monospace, SFMono-Regular, monospace`) — **MUST** be used for KPI readouts, Pulse scores, and Security Audit grades.
+- **Body Font:** `IBM Plex Sans` (`-apple-system, BlinkMacSystemFont, sans-serif`) — **SHOULD** be used for navigation labels, headings, and explanatory copy (`12px`–`14px`).
+- **The Tabular Lock Rule:** Every dynamic number — RTT, jitter, packet loss, uptime percentage, timestamps, IP/MAC addresses, port numbers, queue counters, and alert counts — **MUST** use `.font-mono-num` (`JetBrains Mono` + `font-variant-numeric: tabular-nums`).
 
-**Character:** Compact, technical, and high-scanability. `IBM Plex Sans` gives labels and descriptions calm geometric clarity at small sizes (12px–14px), while tabular `JetBrains Mono` ensures latency figures, IP addresses, MACs, ports, and timestamps align vertically without jitter as live SSE updates arrive.
+### Type Scale
+- **Display** (`600`, `1.5rem` / `24px`, line-height `1.2`, tracking `-0.025em`, tabular mono): KPI card figures, Pulse score, and Security Audit grade badge.
+- **Headline** (`600`, `0.875rem` / `14px`, line-height `1.35`, tracking `-0.015em`): App wordmark (`NetLens`) and primary view headers.
+- **Title** (`500`, `0.875rem` / `14px`, line-height `1.4`): Section titles, hop labels, incident summaries, and alert headlines.
+- **Body** (`400`, `0.75rem` / `12px`, line-height `1.5`): Subtitles, table cells, navigation items, button labels, and filter controls.
+- **Label** (`500`, `0.625rem` / `10px`–`11px`, line-height `1.3`, tracking `0.05em`, uppercase mono): Hop role tags, `MEDIAN`/`JITTER`/`LOSS` micro-headers, table headers, severity chips, and port badges.
 
-### Hierarchy
-- **Display** (600, 1.5rem / 24px, line-height 1.2, tracking -0.025em, tabular mono): KPI card figures and the Security Audit letter grade badge.
-- **Headline** (600, 0.875rem / 14px, line-height 1.35, tracking -0.015em): App wordmark (`NetLens`) and primary view headers.
-- **Title** (500, 0.875rem / 14px, line-height 1.4): Section titles, hop labels, incident summaries, and alert headlines.
-- **Body** (400, 0.75rem / 12px, line-height 1.5): Explanatory subtitles, table cells, navigation items, button labels, and filter controls.
-- **Label** (500, 0.625rem / 10px–11px, line-height 1.3, tracking 0.05em, uppercase mono): Hop role tags, `MEDIAN`/`JITTER`/`LOSS` micro-headers, table column headers, severity chips, and port badges.
+## Layout, Elevation & Shapes
 
-### Named Rules
-**The Tabular Lock Rule.** Every dynamic number — RTT, jitter, packet loss, uptime percentage, timestamps, IP/MAC addresses, port numbers, and alert counts — must use `JetBrains Mono` with `font-variant-numeric: tabular-nums` so live updates never cause horizontal layout shift.
+- **Container & Rhythm:** NetLens **MUST** use a centered operational container (`max-width: 1280px`) with zero horizontal viewport overflow (`scrollWidth <= clientWidth + 1`) at `1440px` and `390px`.
+- **Mobile Bottom Navigation:** All 7 primary views **MUST** fit on a single bottom-bar row (`grid-cols-7`) on mobile viewports (`<768px`) with `.pb-safe` safe-area padding.
+- **Horizontal Scroll Guards:** Wide data tables (`DevicesView`, `OptimizeView` run history) and the `1320px` vector topology diagram **MUST** sit inside `.table-wrapper` (`overflow-x: auto`, `container-type: inline-size`) or horizontal scroll containers.
+- **The Flat-Chassis Rule:** Cards, tables, inputs, and buttons **MUST-NOT** cast drop shadows at rest or on hover. Shadows **MUST** be reserved strictly for live 10px LED indicator glows (`led-emerald`, `led-amber`, `led-rose`) and floating chart tooltips (`tooltip-floating`).
+- **Motion & Accessibility:** All transitions **MUST** honor `@media (prefers-reduced-motion: reduce)` (`0.01ms` duration). Interactive controls **MUST** expose a `2px solid var(--nl-phosphor)` (`outline-offset: 2px`) `:focus-visible` ring and `min-height: 44px` `.touch-target` sizing on coarse pointers.
+- **Corner Radius Ladder:** Micro-tags `4px`, controls/tabs `6px`, inputs/sub-cards `8px`, primary panels `12px`, live status pills/LEDs `9999px`.
 
-## Layout
+## Components & Machine-Literal Props Reference
 
-NetLens uses a centered single-column operational container (`max-width: 1280px`) with `20px` horizontal padding and `24px` vertical page padding. Major sections stack on a `24px` vertical rhythm (`space-y-6`), while intra-view toolbars and card lists tighten to `16px` (`space-y-4`) and `10px`–`12px` (`space-y-2.5` / `gap-3`).
+### Overview Restraint & Architecture
+- **Network Health Pulse Hero (`PulseHero`):** Overview **MUST** open with a single flat `--nl-slate` panel displaying the deterministic `0`–`100` tabular-mono composite score, semantic status pill, 1-line verdict, clickable pillar tiles, and one contextual Next Action CTA.
+- **Explicit Cut List:** Raw `Router Syslog (24h)` counts **MUST** live in `#logs` and **MUST-NOT** appear as a primary KPI on Overview; dense device tables, full audit grids, and raw log streams **MUST-NOT** appear on Overview.
+- **Read-Only Contextual AI Trigger (`InlineDiagnosticDrawer`):** `LatencyChart` **SHOULD** pair its plot with a 1-line takeaway, a concrete next-action CTA, and a quiet `--nl-chassis` inline trigger backed strictly by read-only `GET /api/diagnostics/explain` (same boundary as `/mcp`).
+- **Rewarding Empty / All-Clear State:** When zero active incidents, high/critical alerts, or port drift exist, Overview and `IncidentsView` **MUST** render a calm emerald-tinted **"All Clear"** posture card and **MUST-NOT** display *"All clear"* when active filters are hiding rows.
 
-- **Sticky header:** Full-width translucent bar pinned to the top with brand identity + overall status pill on the left and the segmented navigation bar on the right, wrapping gracefully on narrower viewports.
-- **KPI strip:** Two-column grid on mobile (`<1024px`) expanding to four equal columns on desktop (`>=1024px`) with `12px` gutters.
-- **Asymmetric 2:1 workspace:** Primary feeds (Security alerts, Router syslog) occupy two columns beside a one-column operational sidebar (DNS threat breakdown, Read-Only MCP config) at `>=1024px`, collapsing to a single stack on smaller screens.
-- **Horizontal scroll guards:** Wide data tables (Devices) and the 1320px vector topology diagram sit inside horizontal scroll containers (`overflow-x: auto`, `container-type: inline-size`) so mobile triage never breaks page width.
+### Generated Component Props
 
-## Elevation & Depth
+<!-- BEGIN GENERATED:PROPS -->
+| Component | Source | Prop | Type | Required | Default |
+| :--- | :--- | :--- | :--- | :---: | :--- |
+| `PulseHero` | `PulseHero.tsx` | `overview` | `OverviewResponse` | Yes | — |
+| `PulseHero` | `PulseHero.tsx` | `security` | `SecurityOverviewResponse \| null` | Yes | — |
+| `PulseHero` | `PulseHero.tsx` | `audit` | `SecurityAuditReport \| null` | Yes | — |
+| `PulseHero` | `PulseHero.tsx` | `optLatest` | `OptimizationReport \| null` | Yes | — |
+| `PulseHero` | `PulseHero.tsx` | `onNavigate` | `(page: "overview" \| "topology" \| "optimize" \| "security" \| "incidents" \| "devices" \| "logs") => void` | No | — |
+| `KpiCard` | `KpiCard.tsx` | `icon` | `ReactNode` | Yes | — |
+| `KpiCard` | `KpiCard.tsx` | `label` | `string` | Yes | — |
+| `KpiCard` | `KpiCard.tsx` | `value` | `string` | Yes | — |
+| `KpiCard` | `KpiCard.tsx` | `unit` | `string` | No | — |
+| `KpiCard` | `KpiCard.tsx` | `sub` | `string` | Yes | — |
+| `ViewLoadingSkeleton` | `KpiCard.tsx` | `label` | `string` | Yes | — |
+| `LatencyChart` | `LatencyChart.tsx` | `data` | `TimeseriesResponse \| null` | Yes | — |
+| `LatencyChart` | `LatencyChart.tsx` | `hours` | `number` | Yes | — |
+| `LatencyChart` | `LatencyChart.tsx` | `onHoursChange` | `(hours: number) => void` | Yes | — |
+| `LatencyChart` | `LatencyChart.tsx` | `footer` | `React.ReactNode` | No | — |
+| `InlineDiagnosticDrawer` | `InlineDiagnosticDrawer.tsx` | `overview` | `OverviewResponse` | Yes | — |
+| `InlineDiagnosticDrawer` | `InlineDiagnosticDrawer.tsx` | `timeseries` | `TimeseriesResponse \| null` | Yes | — |
+| `InlineDiagnosticDrawer` | `InlineDiagnosticDrawer.tsx` | `hours` | `number` | Yes | — |
+| `InlineDiagnosticDrawer` | `InlineDiagnosticDrawer.tsx` | `onNavigate` | `(page: "overview" \| "topology" \| "optimize" \| "security" \| "incidents" \| "devices" \| "logs") => void` | No | — |
+| `OverviewView` | `OverviewView.tsx` | `overview` | `OverviewResponse \| null` | Yes | — |
+| `OverviewView` | `OverviewView.tsx` | `timeseries` | `TimeseriesResponse \| null` | Yes | — |
+| `OverviewView` | `OverviewView.tsx` | `security` | `SecurityOverviewResponse \| null` | No | `null` |
+| `OverviewView` | `OverviewView.tsx` | `audit` | `SecurityAuditReport \| null` | No | `null` |
+| `OverviewView` | `OverviewView.tsx` | `optLatest` | `OptimizationReport \| null` | No | `null` |
+| `OverviewView` | `OverviewView.tsx` | `hours` | `number` | Yes | — |
+| `OverviewView` | `OverviewView.tsx` | `onHoursChange` | `(hours: number) => void` | Yes | — |
+| `OverviewView` | `OverviewView.tsx` | `onNavigate` | `(page: "overview" \| "topology" \| "optimize" \| "security" \| "incidents" \| "devices" \| "logs") => void` | No | — |
+| `TopologyView` | `TopologyView.tsx` | `overview` | `OverviewResponse \| null` | Yes | — |
+| `TopologyView` | `TopologyView.tsx` | `devices` | `DeviceRecord[]` | Yes | — |
+| `TopologyView` | `TopologyView.tsx` | `onNavigate` | `(page: "overview" \| "topology" \| "optimize" \| "security" \| "incidents" \| "devices" \| "logs") => void` | Yes | — |
+| `DevicesView` | `DevicesView.tsx` | `devices` | `DeviceRecord[]` | Yes | — |
+| `DevicesView` | `DevicesView.tsx` | `onRefresh` | `() => void` | Yes | — |
+| `IncidentsView` | `IncidentsView.tsx` | `incidents` | `Incident[]` | Yes | — |
+| `IncidentsView` | `IncidentsView.tsx` | `uptimePct24h` | `number` | No | — |
+| `IncidentsView` | `IncidentsView.tsx` | `onNavigate` | `(page: "overview" \| "topology" \| "optimize" \| "security" \| "incidents" \| "devices" \| "logs") => void` | No | — |
+| `SecurityView` | `SecurityView.tsx` | `security` | `SecurityOverviewResponse \| null` | Yes | — |
+| `SecurityView` | `SecurityView.tsx` | `audit` | `SecurityAuditReport \| null` | Yes | — |
+| `SecurityView` | `SecurityView.tsx` | `devices` | `DeviceRecord[]` | Yes | — |
+| `SecurityView` | `SecurityView.tsx` | `onRefresh` | `() => void` | Yes | — |
+| `OptimizeView` | `OptimizeView.tsx` | `latest` | `OptimizationReport \| null` | Yes | — |
+| `OptimizeView` | `OptimizeView.tsx` | `history` | `OptimizationReport[]` | Yes | — |
+| `OptimizeView` | `OptimizeView.tsx` | `onRefresh` | `() => Promise<void>` | Yes | — |
+| `LogsMcpView` | `LogsMcpView.tsx` | `logs` | `SyslogEntry[]` | Yes | — |
+| `LogsMcpView` | `LogsMcpView.tsx` | `mcpInfo` | `McpInfo \| null` | Yes | — |
+| `LogsMcpView` | `LogsMcpView.tsx` | `search` | `string` | Yes | — |
+| `LogsMcpView` | `LogsMcpView.tsx` | `onSearchChange` | `(q: string) => void` | Yes | — |
+<!-- END GENERATED:PROPS -->
 
-Surfaces are flat by default and establish hierarchy through subtle tonal stepping (`obsidian-canvas` → `rack-slate` → `chassis-zinc`) bounded by 1px `hairline-zinc` borders. Translucent surfaces with `backdrop-blur` are used only for pinned overlays (sticky app header, sticky table header, and the floating latency tooltip).
+## Forbidden Combinations
 
-### Shadow Vocabulary
-- **LED Signal Glow** (`0 0 8px rgba(16, 185, 129, 0.6)` nominal, `0 0 8px rgba(245, 158, 11, 0.6)` degraded, `0 0 8px rgba(244, 63, 94, 0.7)` down): Subtle phosphor halo behind live 10px hop status dots.
-- **Floating Tooltip** (`0 20px 25px -5px rgba(0, 0, 0, 0.45), 0 8px 10px -6px rgba(0, 0, 0, 0.35)`): High-contrast separation for the hover crosshair readout over SVG latency lines.
+| Forbidden Pattern / Pairing | Why It Violates NetLens Craft | Required Replacement |
+| :--- | :--- | :--- |
+| `box-shadow` + `border` on cards, buttons, tables, or inputs | Violates **The Flat-Chassis Rule**; creates muddy dark-room elevation | Use 1px `--nl-hairline` borders and tonal stepping (`--nl-canvas` → `--nl-slate` → `--nl-chassis`); reserve shadows strictly for LED glows and floating chart tooltips |
+| Proportional sans-serif (`IBM Plex Sans`) on live RTT, loss, counts, IPs, MACs, ports, or timestamps | Violates **The Tabular Lock Rule**; causes horizontal jitter on 1s SSE ticks | Apply `.font-mono-num` (`JetBrains Mono` + `font-variant-numeric: tabular-nums`) |
+| Light-gray or white surface cards (`bg-white`, `bg-zinc-100`) on dark-room canvas | Breaks dark-room instrument luminance and contrast hierarchy | Use `--nl-slate` (`#111113`) for primary panels and `--nl-canvas` (`#09090b`) / `--nl-console` (`#0c0c0e`) for recessed wells |
+| Solid saturated primary buttons (`bg-emerald-500 text-white`) for routine utility actions | Over-signals routine actions and violates **The Tinted-Glass Semantics Rule** | Use `--nl-chassis` + `--nl-bezel` for neutral utilities; use tinted-glass (`10%` fill, `30%` border) for semantic confirmations |
+| Persistent AI chat sidebar or free-form shell execution widget | Violates read-only forensic boundary and Overview radical restraint | Use `InlineDiagnosticDrawer` backed strictly by read-only `GET /api/diagnostics/explain` |
+| `Mask PII` checkbox defaulted to `OFF` (`false`) | Risks leaking LAN IPs/MACs in shared ISP dossiers, audit reports, or MCP prompts | Default `maskPii` to `true` (`ON`) on every shareable diagnostic export |
+| Hardcoded personal infrastructure strings (`CT 109`, `CT 123`, personal Tailscale hostnames) in UI copy | Breaks self-hostable portability for public NetLens deployments | Use generic, self-hostable labels derived from live discovery/config |
+| Hue-only status dots or grade chips without icon or text label | Fails **Never-Hue-Alone** accessibility for color-vision deficiency | Pair every semantic color with an explicit text label (`Operational`, `Grade C`, `HIGH`) or status icon (`CheckCircle2`, `AlertTriangle`, `XCircle`) |
+| Decorative CSS gradients or neon hero washes | Violates **The Signal-Only Color Rule** | Use flat `--nl-slate` panels with 1px `--nl-hairline` borders |
+| Icon-only `<button>` without `aria-label`, or nested `<button>` inside a clickable card | Breaks screen-reader semantics and keyboard activation | Provide explicit `aria-label` on icon-only buttons; use sibling or row-level button actions instead of nested interactive elements |
 
-### Named Rules
-**The Flat-Chassis Rule.** Cards, tables, inputs, and buttons never cast drop shadows at rest or on hover. Shadows are reserved strictly for live LED indicator glows and floating chart tooltips.
+## Keyboard Contract
 
-## Shapes
+Every interactive region **MUST** match the verified implementation below:
 
-Geometry is disciplined and instrument-like, stepping cleanly from tight technical corners on dense inline tags to smooth outer shells on panels:
-
-- **Micro-tags & badges (4px radius):** Severity chips, port tags, and device-type labels.
-- **Controls & tabs (6px radius):** Navigation items, segmented filter pills, trust toggles, and incident root-cause tags.
-- **Inputs & sub-cards (8px radius):** Action buttons, search fields, segmented control tracks, code blocks, and nested hop telemetry cards.
-- **Primary panels (12px radius):** Section containers, KPI cards, alert rows, audit grade badges, and data table wrappers.
-- **Live indicators (full pill / circle):** Header operational status pill, glowing status LED dots, and navigation alert counters.
-
-## Components
-
-Controls are refined and restrained: crisp 1px hairlines over quiet dark fills, surfacing semantic tints only when state or action demands attention.
-
-### Buttons
-- **Shape:** Gently rounded instrument edges (8px radius); compact inline table actions step down to 6px or 4px radius.
-- **Secondary Action (default):** Dark chassis fill (`chassis-zinc`), bezel border (`bezel-zinc`), `instrument-white` 12px medium text, `6px 12px` padding. Used for neutral utility actions (`Copy Audit Report`, `Copy ISP Dossier`, topology drill-downs).
-- **Hover / Focus:** Background shifts one tonal step to `hairline-zinc` (`150ms` color transition).
-- **Semantic Action:** Tinted-glass emerald or amber (`10%` fill, `30%` border, bright semantic text) stepping to `20%` fill on hover. Used for state-changing confirmations (`Approve Ports`, `Trust Device`, `Trusted`/`New` toggles).
-
-### Chips
-- **Style:** Translucent semantic tint (`10%–15%` fill) with `30%–50%` matching border and `10px–11px` uppercase tabular monospace text; neutral metadata tags use solid `chassis-zinc` with `secondary-silver` text.
-- **State:** Non-interactive status pills use full pill radius (`9999px`) with a leading 6px–8px dot; severity and root-cause chips use tight 4px–6px corners.
-
-### Cards / Containers
-- **Corner Style:** Soft technical corners (12px radius) for top-level panels and KPI cards; 8px radius for nested sub-cards inside a panel.
-- **Background:** `rack-slate` for primary containers; `obsidian-canvas` (70%–100% opacity) for recessed sub-cards (Hop Cards, Audit Check tiles).
-- **Shadow Strategy:** Zero shadow (follows The Flat-Chassis Rule).
-- **Border:** 1px solid `hairline-zinc` (80% opacity on primary panels); active outage or port-drift alert cards adopt tinted semantic borders (`40%` rose or `35%` amber).
-- **Internal Padding:** `16px` (`p-4`) on KPI and list cards; `20px` (`p-5`) on multi-part section panels; `14px` (`p-3.5`) on dense hop cards.
-
-### Inputs / Fields
-- **Style:** Recessed `obsidian-canvas` well, 1px `hairline-zinc` border, 8px radius, leading 14px–16px `muted-ash` search icon, `12px` `instrument-white` text with `muted-ash` placeholder.
-- **Focus:** Border shifts crisply from `hairline-zinc` to `bezel-zinc` (`#52525B` / `#3F3F46`); keyboard `:focus-visible` retains a clear 1px–2px `bezel-zinc` or `signal-emerald` outline so keyboard navigation never loses focus visibility.
-
-### Navigation
-- **Style:** Horizontal segmented pill track (`rack-slate` container, 1px `hairline-zinc` border, 8px radius, `4px` padding) housing icon-plus-label buttons (`12px` medium, 6px radius).
-- **States:** Inactive items use `secondary-silver` text shifting to bright zinc on hover; the active tab fills with `hairline-zinc` and `instrument-white` text. Open high/critical security alerts append a compact rose pill counter on the Security tab.
-- **Mobile treatment:** Header flex-wraps cleanly so the navigation track drops cleanly beneath the brand/status row on narrow screens.
-
-### Hop Telemetry Card
-NetLens's signature component inside the Live Path Health chain. Each recessed `obsidian-canvas` card (8px radius, 1px `hairline-zinc` border, `14px` padding) pairs an uppercase role eyebrow, host title/IP, and a glowing 10px LED dot at the top with a hairline-separated 3-column tabular grid (`MEDIAN`, `JITTER`, `LOSS`) and an optional `+X.X ms link delta` footer.
-
-### Overview Hierarchy & Restraint (Dashboard Design Principles)
-- **Network Health Pulse Hero (`PulseHero`):** Single flat `rack-slate` panel (12px radius, 1px `hairline-zinc` border, zero gradients) at the top of Overview displaying the deterministic `0–100` tabular-mono composite score (40% Path Stability, 25% Performance/Bufferbloat, 35% Security Posture), semantic tinted-glass status pill, 1-line plain-English verdict, 3 clickable pillar pills (`Path`, `Bufferbloat`, `Security` + `LAN` summary), and one contextual **Next Action** CTA.
-- **Explicit Cut List:** Raw `Router Syslog (24h)` counts are demoted from Overview to `#logs`; dense device tables, full audit grids, and raw log streams never appear on Overview.
-- **Insight + Action Pairing & Subtle Contextual AI Trigger (`InlineDiagnosticDrawer`):** `LatencyChart` pairs its time-series plot with a 1-line plain-English takeaway, a concrete next-action button, and a quiet `chassis-zinc` inline prompt (*"Why did this spike?"* / *"Explain current pulse"*) backed by strictly read-only `GET /api/diagnostics/explain` — never a persistent chat sidebar.
-- **Rewarding Empty / All-Clear State:** When no active incident, high/crit security alert, or port drift exists, Overview and `IncidentsView` render a calm emerald-tinted **"All Clear · X days clean"** uptime & background-guard posture card instead of an empty dashed box.
-
-### SVG Time-Series Chart (`LatencyChart`)
-- **Series Palette:** Ordered 5-hop signal palette (`#10B981`, `#38BDF8`, `#A78BFA`, `#F59E0B`, `#2DD4BF`) drawn with `1.75px` round-cap SVG strokes over dashed `hairline-zinc` horizontal gridlines.
-- **Interaction:** Crosshair vertical guideline (`#52525B`, dashed) snapping to 1-minute buckets with `3.5px` ringed data points and a floating `obsidian-canvas`/95 `backdrop-blur` tooltip listing tabular `ms` values per hop.
-
-### Interactive SVG Topology (`TopologyView`)
-- **Hardware Cards:** Folder-tabbed dark chassis nodes (`chassis-zinc` tab over `rack-slate` body) with physical RJ45/GPON port blocks and live colored LED strips.
-- **Cables:** 90° orthogonal bus paths with line width proportional to physical medium (`4.5px` 1G Ethernet in `signal-emerald`, `3.5px` GPON fiber in `fiber-sky`, `2.5px` Wi-Fi 6 in `fiber-sky`, `2px` dashed Tailscale in `mesh-violet`).
-- **Inspector:** Clicking any hop, CT, or fingerprinted LAN client reveals a compact bottom detail bar with live metrics and direct jump links to Devices, Logs, or Incidents.
-
-### Security Audit Scorecard & Port-Drift Cards (`SecurityView`)
-- **Audit Header:** `48px × 48px` rounded-xl `A–F` letter grade tile (`24px` bold tabular mono, tinted-glass semantic color by grade) paired with `score / 100`, pass/warn/fail counts, and a secondary `Copy Audit Report` action.
-- **Audit Grid:** 3-column desktop grid (`obsidian-canvas` recessed tiles) showing status icon (`CheckCircle2` / `AlertTriangle` / `XCircle`), category tag, finding detail, and inline `Fix:` remediation text.
-- **Port-Drift Cards:** Tinted amber border (`35%`) and wash (`amber-950/15`) surfacing exact host, IP/MAC, human-readable new port labels (e.g., `62078 (Apple iOS Sync)`), current baseline, and a one-click emerald `Approve Ports` button.
-
-### Data Table (`DevicesView`) & Syslog Console (`LogsMcpView`)
-- **Devices Table:** Semantic `<table>` inside a keyboard-scrollable `.table-wrapper` (`tabIndex={0}`, `role="region"`) with a sticky translucent `obsidian-canvas` `<thead>`, inline click-to-rename inputs, amber-highlighted unapproved port badges with human-readable labels, and inline `Approve` / `Trusted` toggles.
-- **Syslog Console:** Recessed `console-well` (`#0C0C0E`) scroll container rendering dense `12px` tabular monospace rows (`timestamp · uppercase severity · [module] · message`) alongside a `2:1` Read-Only MCP configuration sidebar.
-
-## Do's and Don'ts
-
-### Do:
-- **Do** preserve the obsidian-to-zinc tonal ladder (`obsidian-canvas` → `rack-slate` → `chassis-zinc`) with 1px `hairline-zinc` borders for all new views and cards.
-- **Do** apply `JetBrains Mono` with `tabular-nums` to every numeric readout, timestamp, IP/MAC address, and port number.
-- **Do** reserve chromatic colors strictly for live status, severity, link medium, and chart series per The Signal-Only Color Rule.
-- **Do** wrap wide tables and diagrams in horizontal scroll containers so phone-sized outage triage never breaks viewport width.
-- **Do** use tinted-glass fills (10%–15% opacity) with 30%–50% borders for badges and semantic actions.
-
-### Don't:
-- **Don't** add decorative gradients, glowing neon card borders, or consumer-router gloss anywhere in the interface.
-- **Don't** apply drop shadows to cards, buttons, or inputs — shadows belong strictly to LED indicator glows and floating chart tooltips.
-- **Don't** use proportional sans-serif fonts for live telemetry metrics where changing digits would cause horizontal jitter.
-- **Don't** introduce light-gray or white surface cards that break the dark-room instrument contrast.
-- **Don't** invent solid saturated primary buttons for routine utility actions; keep neutral actions quiet in `chassis-zinc`.
+| Scope / Component | Key(s) | Exact Behavior & Focus Rule |
+| :--- | :--- | :--- |
+| Global Navigation (`App.tsx`) | `1` – `7` | Switches active view (`1` Overview, `2` Topology, `3` Optimize, `4` Security, `5` Incidents, `6` Devices, `7` Logs & MCP); **MUST** ignore keystrokes when `Meta`/`Ctrl`/`Alt` is held or focus is inside `INPUT`, `TEXTAREA`, `SELECT`, or `contentEditable` |
+| Global Focus (`index.css`) | `Tab`, `Shift+Tab` | Moves focus sequentially across interactive controls; `:focus-visible` **MUST** display `2px solid var(--nl-phosphor)` with `outline-offset: 2px` |
+| Buttons, Tabs & Toggles | `Enter`, `Space` | Activates native `<button>` controls, segmented filter pills, nav tabs, and trust/approve actions |
+| `InlineDiagnosticDrawer` | `Escape` | Closes the open read-only diagnostic explanation region; `Enter`/`Space` toggles the inline trigger or copies the MCP prompt |
+| `LatencyChart` | `ArrowLeft`, `ArrowRight`, `Escape` | When the chart SVG (`tabIndex={0}`) is focused, `ArrowLeft`/`ArrowRight` scrubs crosshair inspection across 1-minute buckets; `Escape` clears the active crosshair selection |
+| `TopologyView` | `Tab`, `Enter`, `Space`, `Escape`, `ArrowLeft`, `ArrowRight` | `Tab` moves across interactive hop/gateway/client nodes (`tabIndex={0}`); `Enter`/`Space` opens the bottom detail inspector; `Escape` dismisses the inspector; `ArrowLeft`/`ArrowRight` pans the horizontal scroll container when focused |
+| `DevicesView` | `/`, `Escape`, `Enter`, `ArrowLeft`, `ArrowRight` | `/` focuses the device search input (ignored while already typing in an input); `Escape` clears and blurs search or cancels inline rename; `Enter` commits inline rename; `ArrowLeft`/`ArrowRight` scrolls `.table-wrapper` (`tabIndex={0}`, `role="region"`) horizontally |
+| `OptimizeView` | `ArrowLeft`, `ArrowRight` | Scrolls the `.table-wrapper` (`tabIndex={0}`, `role="region"`, `aria-label="Optimization run history"`) horizontally when focused |
 
 ## Post-Build Editor Checklist
 
-Before marking any UI change done, act as an editor and verify:
-1. **No hardcoded personal infrastructure:** Copy uses generic, self-hostable labels (never `CT 109`, `CT 123`, or personal hostnames as universal UI text).
-2. **Mobile triage integrity:** All 7 navigation tabs fit cleanly on a single bottom-bar row (`grid-cols-7`), and wide tables/SVGs remain inside `.table-wrapper` or horizontal scroll containers.
-3. **Honest semantic grading:** Grades (`A`–`F`), statuses, and deltas reflect actual severity using the tinted-glass scale rather than defaulting to emerald.
-4. **Token & accessibility parity:** Surfaces use the `.impeccable/design.json` / `index.css` token ladder, `:focus-visible` outlines remain crisp, and `prefers-reduced-motion` is respected.
+Before marking any UI change done, an editor **MUST** verify:
+1. **Self-hostable copy:** Zero hardcoded personal container IDs (`CT 109`, `CT 123`) or personal hostnames in UI copy.
+2. **Mobile triage integrity:** All 7 navigation tabs fit cleanly on a single bottom-bar row (`grid-cols-7`), and wide tables/SVGs stay inside `.table-wrapper` with zero horizontal page overflow.
+3. **Honest semantic grading:** Grades (`A`–`F`), statuses, and empty/filtered-empty states reflect real runtime data using the tinted-glass scale.
+4. **Machine-literal parity:** `node scripts/gen-design-docs.mjs --check` and `./scripts/check.sh` end with `verdict: GREEN`.

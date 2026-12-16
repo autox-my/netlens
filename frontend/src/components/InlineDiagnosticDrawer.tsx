@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight, Check, Copy, Sparkles, X } from "lucide-react";
 import { api } from "../api";
 import type { DiagnosticExplanation, NavPage, OverviewResponse, TimeseriesResponse } from "../types";
@@ -93,6 +93,15 @@ export function InlineDiagnosticDrawer({ overview, timeseries, hours, onNavigate
   const [copied, setCopied] = useState(false);
 
   const takeaway = deriveTakeaway(overview, timeseries, hours);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open]);
 
   const fetchExplain = async (masked: boolean) => {
     setLoading(true);
