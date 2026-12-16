@@ -78,7 +78,7 @@ export function LogsMcpView({ logs, mcpInfo, search, onSearchChange }: Props) {
               </div>
             )}
           </div>
-          <div className="relative w-full sm:w-auto sm:min-w-[200px]">
+          <div className="relative w-full sm:w-auto sm:min-w-[235px]">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
             <input
               type="search"
@@ -125,7 +125,7 @@ export function LogsMcpView({ logs, mcpInfo, search, onSearchChange }: Props) {
                     </span>
                     <span className="shrink-0 text-zinc-500 sm:w-16">[{entry.module}]</span>
                   </div>
-                  <span className="break-words text-zinc-200 sm:break-all">{entry.message}</span>
+                  <span className="min-w-0 break-words text-zinc-200">{entry.message}</span>
                 </div>
               ))}
             </div>
@@ -177,7 +177,10 @@ export function LogsMcpView({ logs, mcpInfo, search, onSearchChange }: Props) {
               </button>
             </div>
             {copyError && <p className="mb-1.5 text-[11px] text-amber-300">{copyError}</p>}
-            <pre className="overflow-x-auto rounded-lg border border-zinc-800 bg-zinc-950 p-3 font-mono-num text-[11px] text-zinc-300">
+            <pre
+              tabIndex={0}
+              className="overflow-x-auto rounded-lg border border-zinc-800 bg-zinc-950 p-3 font-mono-num text-[10.5px] leading-relaxed text-zinc-300"
+            >
               {mcpSnippet}
             </pre>
           </div>

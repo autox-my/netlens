@@ -18,6 +18,22 @@ const STATUS_STROKE: Record<string, string> = {
 
 const COL_ACCENTS = ["#10B981", "#38BDF8", "#A78BFA", "#F59E0B"];
 
+const GENERIC_SERVICE_TITLES = new Set([
+  "login",
+  "log in",
+  "sign in",
+  "signin",
+  "index",
+  "home",
+  "welcome",
+  "admin",
+  "dashboard",
+]);
+
+function informativeServices(services?: string[]): string[] {
+  return (services ?? []).filter((s) => !GENERIC_SERVICE_TITLES.has(s.trim().toLowerCase()));
+}
+
 const fmtMs = (v: number | null | undefined) => (v !== null && v !== undefined ? `${v.toFixed(1)} ms` : "—");
 
 const handleKeyActivate = (fn: () => void) => (e: ReactKeyboardEvent) => {
@@ -449,12 +465,13 @@ export function TopologyView({ overview, devices, onNavigate }: Props) {
                   {col.items.slice(0, col.items.length > 6 ? 5 : 6).map((guest, cIdx) => {
                     const cy = 440 + cIdx * 62;
                     const dev = deviceByName.get(guest.name.toLowerCase());
+                    const cleanServices = informativeServices(dev?.detected_services);
                     const online = guest.status === "running";
                     const detailLines = [
                       `Status: ${guest.status.toUpperCase()}`,
                       `PVE ${guest.kind.toUpperCase()} · ${guest.cpus}c · ${guest.maxmem_mb} MB RAM`,
-                      dev?.detected_services?.length
-                        ? `Apps: ${dev.detected_services.join(", ")}`
+                      cleanServices.length
+                        ? `Apps: ${cleanServices.join(", ")}`
                         : dev?.open_ports?.length
                           ? `Ports: ${dev.open_ports.join(", ")}`
                           : `Node: ${guest.node}`,
@@ -488,7 +505,7 @@ export function TopologyView({ overview, devices, onNavigate }: Props) {
                         <text x={gx + 32} y={cy + 22} className="fill-zinc-100 text-[11.5px] font-semibold">{guest.name.slice(0, 16)}</text>
                         <text x={gx + 226} y={cy + 22} textAnchor="end" className="font-mono-num text-[9.5px]" fill={col.accent}>{guest.kind.toUpperCase()} {guest.vmid}</text>
                         <text x={gx + 32} y={cy + 39} className="fill-zinc-400 text-[10px]">
-                          {(dev?.detected_services?.[0] || `${guest.cpus}c · ${guest.maxmem_mb} MB`).slice(0, 20)}
+                          {(cleanServices[0] || `${guest.cpus}c · ${guest.maxmem_mb} MB`).slice(0, 20)}
                         </text>
                         <text x={gx + 226} y={cy + 39} textAnchor="end" className="fill-zinc-500 font-mono-num text-[9.5px]">{dev?.ip || guest.status}</text>
                       </g>

@@ -151,9 +151,19 @@ export function OptimizeView({ latest, history, onRefresh }: Props) {
                   <Sparkles className="h-4 w-4 text-emerald-400" />
                   <h3 className="text-sm font-medium text-zinc-100">Actionable Recommendations</h3>
                 </div>
-                <span className="font-mono-num text-[11px] text-zinc-500">
-                  Run {new Date(latest.ts).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
-                </span>
+                <div className="flex items-center gap-2">
+                  {(() => {
+                    const ageDays = Math.floor((Date.now() - new Date(latest.ts).getTime()) / 86_400_000);
+                    return ageDays >= 7 ? (
+                      <span className="rounded border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 font-mono-num text-[10px] font-medium text-amber-300">
+                        Stale · {ageDays}d ago
+                      </span>
+                    ) : null;
+                  })()}
+                  <span className="font-mono-num text-[11px] text-zinc-500">
+                    Run {new Date(latest.ts).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+                  </span>
+                </div>
               </div>
 
               <div className="space-y-2.5">

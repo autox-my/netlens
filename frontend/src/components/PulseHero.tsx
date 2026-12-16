@@ -175,6 +175,7 @@ export function PulseHero({ overview, security, audit, optLatest, onNavigate }: 
             icon={<Gauge className="h-3.5 w-3.5 text-violet-400" />}
             label="Performance"
             value={bufferbloatValue}
+            valueCls={gradeValueClass(optLatest?.bufferbloat.grade ?? pulse.bufferbloat_grade)}
             sub={`${adguardLabel}${overview.adguard.upstream_mode ? ` · ${overview.adguard.upstream_mode}` : ""}`}
             onClick={onNavigate ? () => onNavigate("optimize") : undefined}
           />
@@ -182,6 +183,7 @@ export function PulseHero({ overview, security, audit, optLatest, onNavigate }: 
             icon={<ShieldCheck className={`h-3.5 w-3.5 ${(security?.open_high_crit ?? 0) > 0 ? "text-rose-400" : "text-emerald-400"}`} />}
             label="Security Posture"
             value={securityValue}
+            valueCls={gradeValueClass(audit?.grade ?? pulse.security_grade)}
             sub={securitySub}
             onClick={onNavigate ? () => onNavigate("security") : undefined}
           />
@@ -223,16 +225,27 @@ export function PulseHero({ overview, security, audit, optLatest, onNavigate }: 
   );
 }
 
+function gradeValueClass(grade: string | null | undefined): string {
+  if (!grade) return "text-zinc-100";
+  const g = grade.toUpperCase();
+  if (g === "A+" || g === "A") return "text-emerald-400";
+  if (g === "B") return "text-sky-400";
+  if (g === "C") return "text-amber-300";
+  return "text-rose-400";
+}
+
 function PillarTile({
   icon,
   label,
   value,
+  valueCls = "text-zinc-100",
   sub,
   onClick,
 }: {
   icon: ReactNode;
   label: string;
   value: string;
+  valueCls?: string;
   sub: string;
   onClick?: () => void;
 }) {
@@ -245,7 +258,7 @@ function PillarTile({
         <span className="truncate">{label}</span>
         <span className="shrink-0">{icon}</span>
       </div>
-      <div className="mt-1 font-mono-num text-base font-semibold tracking-tight text-zinc-100 sm:text-lg">
+      <div className={`mt-1 font-mono-num text-base font-semibold tracking-tight sm:text-lg ${valueCls}`}>
         {value}
       </div>
       <div className="mt-0.5 truncate text-[11px] text-zinc-500">{sub}</div>

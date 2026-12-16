@@ -213,15 +213,18 @@ export function App() {
     );
   }
 
+  const pulseStatus = overview?.pulse?.status;
   const badge = syncError && !overview
     ? { text: "Offline", cls: "border-rose-500/40 bg-rose-500/15 text-rose-300", dot: "bg-rose-500" }
     : syncError
       ? { text: "Reconnecting", cls: "border-amber-500/40 bg-amber-500/15 text-amber-300", dot: "bg-amber-400" }
       : overview?.overall_status === "outage"
         ? { text: "Outage Detected", cls: "border-rose-500/40 bg-rose-500/15 text-rose-300", dot: "bg-rose-500" }
-        : overview?.overall_status === "degraded"
-          ? { text: "Degraded", cls: "border-amber-500/40 bg-amber-500/15 text-amber-300", dot: "bg-amber-400" }
-          : { text: "Operational", cls: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300", dot: "bg-emerald-400" };
+        : pulseStatus === "at_risk"
+          ? { text: "At Risk", cls: "border-rose-500/40 bg-rose-500/15 text-rose-300", dot: "bg-rose-500" }
+          : overview?.overall_status === "degraded" || pulseStatus === "degraded"
+            ? { text: "Degraded", cls: "border-amber-500/40 bg-amber-500/15 text-amber-300", dot: "bg-amber-400" }
+            : { text: "Operational", cls: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300", dot: "bg-emerald-400" };
 
   const navItems: Array<{ id: NavPage; label: string; shortLabel: string; icon: ReactNode; badge?: number }> = [
     { id: "overview", label: "Overview", shortLabel: "Overview", icon: <Activity className="h-4 w-4 md:h-3.5 md:w-3.5" /> },
