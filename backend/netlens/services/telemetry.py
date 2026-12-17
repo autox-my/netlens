@@ -20,6 +20,7 @@ from netlens.domain.models import (
     Incident,
     IngestionStats,
     OverviewResponse,
+    RouterMetricsResponse,
     SecurityAlert,
     SecurityOverviewResponse,
     SyslogEntry,
@@ -184,6 +185,15 @@ class TelemetryService:
             "hops": [h.model_dump() for h in hops],
             "points": series,
         }
+
+    async def get_router_metrics(self, hours: int = 24) -> RouterMetricsResponse:
+        points = await self.repo.list_router_metrics(hours=hours)
+        return RouterMetricsResponse(
+            available=len(points) > 0,
+            hours=hours,
+            latest=points[-1] if points else None,
+            points=points,
+        )
 
     async def list_incidents(self, limit: int = 50) -> list[Incident]:
         return await self.repo.list_incidents(limit=limit)

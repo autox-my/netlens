@@ -213,6 +213,25 @@ class IngestionStats(BaseModel):
     last_drop_at: datetime | None = None
 
 
+class RouterMetricSample(BaseModel):
+    ts: datetime
+    cpu_pct: float | None = None
+    mem_pct: float | None = None
+    uptime_sec: int | None = None
+    rx_power_dbm: float | None = None
+    tx_power_dbm: float | None = None
+    temp_c: float | None = None
+    model: str = ""
+    firmware: str = ""
+
+
+class RouterMetricsResponse(BaseModel):
+    available: bool = False
+    hours: int = 24
+    latest: RouterMetricSample | None = None
+    points: list[RouterMetricSample] = Field(default_factory=list)
+
+
 class OverviewResponse(BaseModel):
     overall_status: str
     uptime_pct_24h: float

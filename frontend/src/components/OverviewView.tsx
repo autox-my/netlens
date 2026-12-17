@@ -4,6 +4,7 @@ import type {
   NavPage,
   OptimizationReport,
   OverviewResponse,
+  RouterMetricsResponse,
   SecurityAuditReport,
   SecurityOverviewResponse,
   TimeseriesResponse,
@@ -12,6 +13,7 @@ import { InlineDiagnosticDrawer } from "./InlineDiagnosticDrawer";
 import { ViewLoadingSkeleton } from "./KpiCard";
 import { LatencyChart } from "./LatencyChart";
 import { PulseHero } from "./PulseHero";
+import { RouterMetricsChart } from "./RouterMetricsChart";
 
 const STATUS_DOT: Record<HopSnapshot["status"], string> = {
   healthy: "bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.6)]",
@@ -25,6 +27,7 @@ const fmtMs = (v: number | null) => (v !== null ? `${v.toFixed(1)} ms` : "—");
 interface Props {
   overview: OverviewResponse | null;
   timeseries: TimeseriesResponse | null;
+  routerMetrics?: RouterMetricsResponse | null;
   security?: SecurityOverviewResponse | null;
   audit?: SecurityAuditReport | null;
   optLatest?: OptimizationReport | null;
@@ -36,6 +39,7 @@ interface Props {
 export function OverviewView({
   overview,
   timeseries,
+  routerMetrics = null,
   security = null,
   audit = null,
   optLatest = null,
@@ -176,6 +180,8 @@ export function OverviewView({
           />
         }
       />
+
+      <RouterMetricsChart data={routerMetrics} hours={hours} />
     </div>
   );
 }

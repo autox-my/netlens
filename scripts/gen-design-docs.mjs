@@ -22,6 +22,7 @@ export const COMPONENT_ORDER = [
   "PulseHero.tsx",
   "KpiCard.tsx",
   "LatencyChart.tsx",
+  "RouterMetricsChart.tsx",
   "InlineDiagnosticDrawer.tsx",
   "OverviewView.tsx",
   "TopologyView.tsx",

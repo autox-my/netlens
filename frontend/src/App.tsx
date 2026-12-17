@@ -15,6 +15,7 @@ import type {
   NavPage,
   OptimizationReport,
   OverviewResponse,
+  RouterMetricsResponse,
   SecurityAuditReport,
   SecurityOverviewResponse,
   SyslogEntry,
@@ -49,6 +50,7 @@ export function App() {
   const [hours, setHours] = useState(24);
   const [overview, setOverview] = useState<OverviewResponse | null>(null);
   const [timeseries, setTimeseries] = useState<TimeseriesResponse | null>(null);
+  const [routerMetrics, setRouterMetrics] = useState<RouterMetricsResponse | null>(null);
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [devices, setDevices] = useState<DeviceRecord[]>([]);
   const [logs, setLogs] = useState<SyslogEntry[]>([]);
@@ -89,9 +91,10 @@ export function App() {
 
   const loadAll = useCallback(async () => {
     try {
-      const [ov, ts, inc, dev, mi, sec, aud, oLat, oHist] = await Promise.all([
+      const [ov, ts, rm, inc, dev, mi, sec, aud, oLat, oHist] = await Promise.all([
         api.overview(),
         api.timeseries(hours),
+        api.routerMetrics(hours),
         api.incidents(50),
         api.devices(),
         api.mcpInfo(),
@@ -102,6 +105,7 @@ export function App() {
       ]);
       setOverview(ov);
       setTimeseries(ts);
+      setRouterMetrics(rm);
       setIncidents(inc);
       setDevices(dev);
       setMcpInfo(mi);
@@ -331,6 +335,7 @@ export function App() {
           <OverviewView
             overview={overview}
             timeseries={timeseries}
+            routerMetrics={routerMetrics}
             security={security}
             audit={audit}
             optLatest={optLatest}

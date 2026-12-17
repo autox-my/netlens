@@ -219,12 +219,15 @@ All colors **MUST** reference the semantic CSS custom properties in `frontend/sr
 | `LatencyChart` | `LatencyChart.tsx` | `hours` | `number` | Yes | — |
 | `LatencyChart` | `LatencyChart.tsx` | `onHoursChange` | `(hours: number) => void` | Yes | — |
 | `LatencyChart` | `LatencyChart.tsx` | `footer` | `React.ReactNode` | No | — |
+| `RouterMetricsChart` | `RouterMetricsChart.tsx` | `data` | `RouterMetricsResponse \| null` | Yes | — |
+| `RouterMetricsChart` | `RouterMetricsChart.tsx` | `hours` | `number` | Yes | — |
 | `InlineDiagnosticDrawer` | `InlineDiagnosticDrawer.tsx` | `overview` | `OverviewResponse` | Yes | — |
 | `InlineDiagnosticDrawer` | `InlineDiagnosticDrawer.tsx` | `timeseries` | `TimeseriesResponse \| null` | Yes | — |
 | `InlineDiagnosticDrawer` | `InlineDiagnosticDrawer.tsx` | `hours` | `number` | Yes | — |
 | `InlineDiagnosticDrawer` | `InlineDiagnosticDrawer.tsx` | `onNavigate` | `(page: "overview" \| "topology" \| "optimize" \| "security" \| "incidents" \| "devices" \| "logs") => void` | No | — |
 | `OverviewView` | `OverviewView.tsx` | `overview` | `OverviewResponse \| null` | Yes | — |
 | `OverviewView` | `OverviewView.tsx` | `timeseries` | `TimeseriesResponse \| null` | Yes | — |
+| `OverviewView` | `OverviewView.tsx` | `routerMetrics` | `RouterMetricsResponse \| null` | No | `null` |
 | `OverviewView` | `OverviewView.tsx` | `security` | `SecurityOverviewResponse \| null` | No | `null` |
 | `OverviewView` | `OverviewView.tsx` | `audit` | `SecurityAuditReport \| null` | No | `null` |
 | `OverviewView` | `OverviewView.tsx` | `optLatest` | `OptimizationReport \| null` | No | `null` |
@@ -278,6 +281,7 @@ Every interactive region **MUST** match the verified implementation below:
 | Buttons, Tabs & Toggles | `Enter`, `Space` | Activates native `<button>` controls, segmented filter pills, nav tabs, and trust/approve actions |
 | `InlineDiagnosticDrawer` | `Escape` | Closes the open read-only diagnostic explanation region; `Enter`/`Space` toggles the inline trigger or copies the MCP prompt |
 | `LatencyChart` | `ArrowLeft`, `ArrowRight`, `Escape` | When the chart SVG (`tabIndex={0}`) is focused, `ArrowLeft`/`ArrowRight` scrubs crosshair inspection across 1-minute buckets; `Escape` clears the active crosshair selection |
+| `RouterMetricsChart` | `ArrowLeft`, `ArrowRight`, `Escape` | When the router CPU/Memory SVG (`tabIndex={0}`) is focused, `ArrowLeft`/`ArrowRight` scrubs crosshair inspection across samples; `Escape` clears the active crosshair selection |
 | `TopologyView` | `Tab`, `Enter`, `Space`, `Escape`, `ArrowLeft`, `ArrowRight` | `Tab` moves across interactive hop/gateway/client nodes (`tabIndex={0}`); `Enter`/`Space` opens the bottom detail inspector; `Escape` dismisses the inspector; `ArrowLeft`/`ArrowRight` pans the horizontal scroll container when focused |
 | `DevicesView` | `/`, `Escape`, `Enter`, `ArrowLeft`, `ArrowRight` | `/` focuses the device search input (ignored while already typing in an input); `Escape` clears and blurs search or cancels inline rename; `Enter` commits inline rename; `ArrowLeft`/`ArrowRight` scrolls `.table-wrapper` (`tabIndex={0}`, `role="region"`) horizontally |
 | `OptimizeView` | `ArrowLeft`, `ArrowRight` | Scrolls the `.table-wrapper` (`tabIndex={0}`, `role="region"`, `aria-label="Optimization run history"`) horizontally when focused |
