@@ -22,6 +22,10 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
 
     router_ip: str = "192.168.1.1"
+    router_telemetry_driver: str = ""
+    router_user: str = ""
+    router_pass: str = ""
+    router_poll_interval_sec: float = Field(default=60.0, ge=15.0, le=3600.0)
     isp_hop_ip: str = ""
     wan_targets: str = "1.1.1.1,8.8.8.8,9.9.9.9"
     probe_interval_sec: float = Field(default=1.0, ge=0.2, le=60.0)

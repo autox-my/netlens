@@ -108,6 +108,25 @@ export interface TimeseriesResponse {
   points: TimeseriesPoint[];
 }
 
+export interface RouterMetricSample {
+  ts: string;
+  cpu_pct: number | null;
+  mem_pct: number | null;
+  uptime_sec: number | null;
+  rx_power_dbm: number | null;
+  tx_power_dbm: number | null;
+  temp_c: number | null;
+  model: string;
+  firmware: string;
+}
+
+export interface RouterMetricsResponse {
+  available: boolean;
+  hours: number;
+  latest: RouterMetricSample | null;
+  points: RouterMetricSample[];
+}
+
 export interface DeviceRecord {
   mac: string;
   ip: string;

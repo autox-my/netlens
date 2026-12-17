@@ -18,6 +18,7 @@ from netlens.domain.models import (
     DnsThreatEvent,
     Incident,
     OverviewResponse,
+    RouterMetricsResponse,
     SecurityAlert,
     SecurityOverviewResponse,
     SyslogEntry,
@@ -64,6 +65,13 @@ def build_api_router() -> APIRouter:
         hours: int = Query(default=24, ge=1, le=168),
     ) -> dict:
         return await _svc(request).get_timeseries(hours=hours)
+
+    @router.get("/router/metrics", response_model=RouterMetricsResponse)
+    async def router_metrics(
+        request: Request,
+        hours: int = Query(default=24, ge=1, le=168),
+    ) -> RouterMetricsResponse:
+        return await _svc(request).get_router_metrics(hours=hours)
 
     @router.get("/incidents", response_model=list[Incident])
     async def incidents(

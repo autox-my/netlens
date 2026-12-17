@@ -100,6 +100,15 @@ _RAW_TOOLS_MANIFEST = [
         "description": "Return the latest stored Network Optimization report (Bufferbloat grade, speedtest, DNS benchmark, Path MTU, and recommendations).",
         "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
     },
+    {
+        "name": "get_router_metrics",
+        "description": "Return stored router hardware telemetry (CPU %, memory %, uptime, GPON optical Rx/Tx power, and transceiver temperature).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"hours": {"type": "integer", "minimum": 1, "maximum": 168, "default": 24}},
+            "additionalProperties": False,
+        },
+    },
 ]
 
 TOOLS_MANIFEST = [{**tool, "annotations": READ_ONLY_ANNOTATIONS} for tool in _RAW_TOOLS_MANIFEST]
@@ -167,6 +176,9 @@ async def _dispatch_tool(service: TelemetryService, name: str, args: dict[str, A
     if name == "get_network_optimization":
         latest = await service.get_latest_optimization()
         return latest.model_dump(mode="json") if latest else {"status": "no_runs_yet"}
+    if name == "get_router_metrics":
+        hours = min(max(int(args.get("hours", 24)), 1), 168)
+        return (await service.get_router_metrics(hours=hours)).model_dump(mode="json")
     raise HTTPException(status_code=404, detail=f"Unknown MCP tool: {name}")
 
 

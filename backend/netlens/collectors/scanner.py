@@ -16,6 +16,7 @@ OUI_PREFIXES: dict[str, str] = {
     "bc:24:11": "Proxmox VE",
     "c8:ff:bf": "Intel / MiniPC",
     "08:4f:66": "Skyworth (Router)",
+    "a8:ce:e7": "FiberHome (Router)",
     "18:3e:ef": "Apple",
     "18:58:80": "TP-Link",
     "a8:42:a1": "TP-Link",

@@ -22,6 +22,7 @@ from netlens.domain.models import (
     IncidentStatus,
     ProbeSample,
     RootCause,
+    RouterMetricSample,
     SecurityAlert,
     SyslogEntry,
 )
@@ -132,6 +133,20 @@ CREATE TABLE IF NOT EXISTS dispatched_tasks (
     title TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'open'
 );
+
+CREATE TABLE IF NOT EXISTS router_metrics (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts TEXT NOT NULL,
+    cpu_pct REAL,
+    mem_pct REAL,
+    uptime_sec INTEGER,
+    rx_power_dbm REAL,
+    tx_power_dbm REAL,
+    temp_c REAL,
+    model TEXT NOT NULL DEFAULT '',
+    firmware TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_router_metrics_ts ON router_metrics(ts DESC);
 """
 
 
@@ -653,19 +668,73 @@ class NetLensRepository:
         return [(int(r["id"]), str(r["report_json"])) for r in rows]
 
     async def get_router_firmware_syslogs(self, limit: int = 120) -> list[str]:
+        cutoff = (datetime.now(UTC) - timedelta(hours=24)).isoformat()
         cursor = await self.read_conn.execute(
             """
             SELECT message FROM syslog_entries
-            WHERE message LIKE '%BusyBox%'
-               OR message LIKE '%TR069%'
-               OR message LIKE '%TR69%'
-               OR message LIKE '%cwmpInit%'
+            WHERE ts >= ?
+              AND (
+                message LIKE '%BusyBox%'
+                OR message LIKE '%TR069%'
+                OR message LIKE '%TR69%'
+                OR message LIKE '%cwmpInit%'
+              )
             ORDER BY id DESC LIMIT ?
             """,
-            (limit,),
+            (cutoff, limit),
         )
         rows = await cursor.fetchall()
         return [str(r["message"]) for r in rows]
+
+    async def insert_router_metric(self, sample: RouterMetricSample) -> None:
+        async with self._write_lock:
+            await self.conn.execute(
+                """
+                INSERT INTO router_metrics (
+                    ts, cpu_pct, mem_pct, uptime_sec, rx_power_dbm, tx_power_dbm, temp_c, model, firmware
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    sample.ts.isoformat(),
+                    sample.cpu_pct,
+                    sample.mem_pct,
+                    sample.uptime_sec,
+                    sample.rx_power_dbm,
+                    sample.tx_power_dbm,
+                    sample.temp_c,
+                    sample.model,
+                    sample.firmware,
+                ),
+            )
+            await self.conn.commit()
+
+    async def list_router_metrics(self, hours: int = 24, limit: int = 1440) -> list[RouterMetricSample]:
+        cutoff = (datetime.now(UTC) - timedelta(hours=hours)).isoformat()
+        cursor = await self.read_conn.execute(
+            """
+            SELECT ts, cpu_pct, mem_pct, uptime_sec, rx_power_dbm, tx_power_dbm, temp_c, model, firmware
+            FROM router_metrics
+            WHERE ts >= ?
+            ORDER BY ts ASC
+            LIMIT ?
+            """,
+            (cutoff, limit),
+        )
+        rows = await cursor.fetchall()
+        return [
+            RouterMetricSample(
+                ts=datetime.fromisoformat(r["ts"]),
+                cpu_pct=r["cpu_pct"],
+                mem_pct=r["mem_pct"],
+                uptime_sec=r["uptime_sec"],
+                rx_power_dbm=r["rx_power_dbm"],
+                tx_power_dbm=r["tx_power_dbm"],
+                temp_c=r["temp_c"],
+                model=r["model"] or "",
+                firmware=r["firmware"] or "",
+            )
+            for r in rows
+        ]
 
     async def get_dispatched_task(self, dedupe_key: str) -> dict | None:
         cursor = await self.read_conn.execute(
@@ -719,6 +788,7 @@ class NetLensRepository:
         syslog_cut = (datetime.now(UTC) - timedelta(days=syslog_days)).isoformat()
         async with self._write_lock:
             await self.conn.execute("DELETE FROM probe_samples WHERE ts < ?", (sample_cut,))
+            await self.conn.execute("DELETE FROM router_metrics WHERE ts < ?", (sample_cut,))
             await self.conn.execute("DELETE FROM syslog_entries WHERE ts < ?", (syslog_cut,))
             await self.conn.execute("DELETE FROM dns_threat_events WHERE ts < ?", (syslog_cut,))
             await self.conn.commit()

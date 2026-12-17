@@ -15,6 +15,7 @@ from netlens.api.routes import build_api_router
 from netlens.auth import build_auth_router, install_auth_middleware
 from netlens.collectors.adguard import AdGuardPoller
 from netlens.collectors.prober import HopProberWorker
+from netlens.collectors.router_telemetry import RouterTelemetryPoller
 from netlens.collectors.scanner import LanScannerWorker
 from netlens.collectors.security_scanner import AdGuardThreatPoller, SecurityScannerWorker
 from netlens.collectors.syslog import start_syslog_server
@@ -115,11 +116,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 password=cfg.adguard_pass,
                 interval_sec=cfg.dns_threat_interval_sec,
             )
+            router_poller = RouterTelemetryPoller(
+                repo=repo,
+                driver=cfg.router_telemetry_driver,
+                router_ip=cfg.router_ip,
+                username=cfg.router_user,
+                password=cfg.router_pass,
+                interval_sec=cfg.router_poll_interval_sec,
+            )
             tasks.append(asyncio.create_task(prober.run_forever(), name="hop-prober"))
             tasks.append(asyncio.create_task(scanner.run_forever(), name="lan-scanner"))
             tasks.append(asyncio.create_task(adguard.run_forever(), name="adguard-poller"))
             tasks.append(asyncio.create_task(sec_scanner.run_forever(), name="security-scanner"))
             tasks.append(asyncio.create_task(dns_threats.run_forever(), name="adguard-threats"))
+            if router_poller.enabled:
+                tasks.append(asyncio.create_task(router_poller.run_forever(), name="router-telemetry"))
             if cfg.syslog_enabled:
                 syslog_queue.start()
                 syslog_transport = await start_syslog_server(
