@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+import math
 from statistics import median
 
 from netlens.domain.models import (
@@ -34,9 +35,14 @@ def compute_hop_snapshot(
         )
 
     total = len(samples)
-    rtts = [s.rtt_ms for s in samples if s.success and s.rtt_ms is not None]
+    rtts = [
+        s.rtt_ms
+        for s in samples
+        if s.success and s.rtt_ms is not None and math.isfinite(s.rtt_ms) and s.rtt_ms >= 0.0
+    ]
     loss_pct = round(((total - len(rtts)) / total) * 100.0, 2)
-    last_rtt = samples[-1].rtt_ms if samples[-1].success else None
+    raw_last = samples[-1].rtt_ms if samples[-1].success else None
+    last_rtt = raw_last if (raw_last is not None and math.isfinite(raw_last) and raw_last >= 0.0) else None
 
     med_rtt: float | None = None
     p95_rtt: float | None = None
@@ -127,17 +133,17 @@ class OutageClassifier:
 
         if self._active is not None:
             self._active.affected_hops = sorted(set(self._active.affected_hops + affected))
-            self._active.duration_sec = round((ts - self._active.started_at).total_seconds(), 1)
+            self._active.duration_sec = round(max(0.0, (ts - self._active.started_at).total_seconds()), 1)
             return self._active, None
 
         if self._consecutive_fail_ticks < self.failure_threshold:
             return None, None
 
-        # Re-open recently resolved incident if within flap merge window
+        # Re-open recently resolved incident if within flap merge window (guard against backward clock skew)
         if (
             self._last_resolved is not None
             and self._last_resolved.ended_at is not None
-            and (ts - self._last_resolved.ended_at) <= timedelta(seconds=self.flap_merge_window_sec)
+            and timedelta(0) <= (ts - self._last_resolved.ended_at) <= timedelta(seconds=self.flap_merge_window_sec)
             and self._last_resolved.root_cause == cause
         ):
             inc = self._last_resolved

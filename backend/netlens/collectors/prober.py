@@ -10,6 +10,7 @@ import time
 from datetime import datetime, UTC
 from collections.abc import Callable
 
+from netlens.collectors.url_safety import is_valid_ping_host
 from netlens.domain.classifier import OutageClassifier
 from netlens.domain.models import HopTarget, ProbeSample
 from netlens.storage.repository import NetLensRepository
@@ -20,9 +21,12 @@ RTT_RE = re.compile(r"time[=<]\s*([0-9.]+)\s*ms", re.IGNORECASE)
 
 async def probe_icmp(host: str, timeout_sec: float = 1.5) -> tuple[bool, float | None]:
     """Run a single non-blocking ICMP ping and parse RTT in ms."""
+    if not is_valid_ping_host(host):
+        return False, None
     is_mac = platform.system() == "Darwin"
     timeout_flag = ["-W", str(int(timeout_sec * 1000))] if is_mac else ["-W", str(max(1, int(timeout_sec)))]
     cmd = ["ping", "-n", "-c", "1", *timeout_flag, host]
+    proc = None
     try:
         proc = await asyncio.create_subprocess_exec(
             *cmd,
@@ -36,7 +40,12 @@ async def probe_icmp(host: str, timeout_sec: float = 1.5) -> tuple[bool, float |
         if match:
             return True, float(match.group(1))
         return True, 0.5
-    except (TimeoutError, OSError):
+    except TimeoutError:
+        if proc is not None:
+            proc.kill()
+            await proc.wait()
+        return False, None
+    except OSError:
         return False, None
 
 

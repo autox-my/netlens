@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import logging
 import time
+from urllib.parse import urlparse
 
 import httpx
 
+from netlens.collectors.url_safety import is_safe_outbound_url
 from netlens.domain.models import AlertSeverity, SecurityAlert
 
 logger = logging.getLogger(__name__)
@@ -41,17 +43,25 @@ class WebhookNotifier:
         if not self.should_send(alert, now_mono=now):
             return False
 
+        if not is_safe_outbound_url(self.webhook_url):
+            logger.warning("Blocked unsafe webhook URL: %s", self.webhook_url)
+            return False
+
         self._last_sent[alert.dedupe_key] = now
+        parsed = urlparse(self.webhook_url)
+        host = (parsed.hostname or "").lower()
+        path = parsed.path or ""
         try:
-            async with httpx.AsyncClient(timeout=5.0) as client:
-                if "discord.com/api/webhooks" in self.webhook_url:
+            async with httpx.AsyncClient(timeout=5.0, follow_redirects=False) as client:
+                if (host == "discord.com" or host.endswith(".discord.com")) and path.startswith("/api/webhooks"):
                     payload = {
                         "content": f"**[NetLens {alert.severity.value.upper()}]** {alert.title}\n{alert.detail}"
                     }
                     resp = await client.post(self.webhook_url, json=payload)
-                elif "ntfy" in self.webhook_url:
+                elif host == "ntfy.sh" or host.startswith("ntfy.") or host.endswith(".ntfy.sh"):
+                    safe_title = f"NetLens {alert.severity.value.upper()}: {alert.title}".replace("\r", " ").replace("\n", " ")
                     headers = {
-                        "Title": f"NetLens {alert.severity.value.upper()}: {alert.title}",
+                        "Title": safe_title,
                         "Priority": "high" if alert.severity == AlertSeverity.CRITICAL else "default",
                     }
                     resp = await client.post(self.webhook_url, content=alert.detail.encode("utf-8"), headers=headers)

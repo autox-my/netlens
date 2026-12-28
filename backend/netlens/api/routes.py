@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse, StreamingResponse
@@ -23,8 +24,11 @@ from netlens.domain.models import (
     SecurityOverviewResponse,
     SyslogEntry,
 )
+from netlens.mcp.server import MCP_PROTOCOL_VERSION
 from netlens.services.task_router import TaskDispatchRequest, TaskDispatchResult, TaskStatusResponse
 from netlens.services.telemetry import TelemetryService
+
+logger = logging.getLogger(__name__)
 
 
 class DevicePatchRequest(BaseModel):
@@ -200,7 +204,8 @@ def build_api_router() -> APIRouter:
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         except Exception as exc:
-            raise HTTPException(status_code=502, detail=str(exc)) from exc
+            logger.warning("Task dispatch failed: %s", exc)
+            raise HTTPException(status_code=502, detail="Upstream task sink request failed") from exc
 
     @router.get("/syslog", response_model=list[SyslogEntry])
     async def syslog_entries(
@@ -217,7 +222,7 @@ def build_api_router() -> APIRouter:
         return {
             "enabled": bool(settings.mcp_token),
             "endpoint": "/mcp",
-            "protocol_version": "2024-11-05",
+            "protocol_version": MCP_PROTOCOL_VERSION,
             "read_only": True,
             "syslog_port": settings.syslog_port,
             "syslog_allowlist": sorted(settings.parsed_syslog_allowlist()),

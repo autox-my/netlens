@@ -11,6 +11,7 @@ from urllib.parse import urljoin
 
 import httpx
 
+from netlens.collectors.url_safety import is_safe_lan_device_url
 from netlens.domain.privacy import (
     DnsLeakResult,
     UpnpAuditResult,
@@ -222,15 +223,23 @@ async def probe_upnp_mappings(timeout_sec: float = 2.0, max_entries: int = 32) -
             mappings=[],
             detail="No UPnP IGD service responded on LAN (UPnP disabled or blocked).",
         )
+    if not is_safe_lan_device_url(location):
+        logger.warning("Blocked unsafe UPnP SSDP LOCATION URL: %s", location)
+        return UpnpAuditResult(
+            igd_found=False,
+            router_location=None,
+            mappings=[],
+            detail="Ignored untrusted UPnP SSDP LOCATION outside private LAN.",
+        )
     mappings: list[UpnpMapping] = []
     try:
-        async with httpx.AsyncClient(timeout=3.0) as client:
+        async with httpx.AsyncClient(timeout=3.0, follow_redirects=False) as client:
             desc = await client.get(location)
             if desc.status_code != 200:
                 return UpnpAuditResult(igd_found=True, router_location=location, detail="IGD found; description XML unreadable.")
-            stype, ctrl_url = _extract_wan_control_url(desc.text, location)
-            if not stype or not ctrl_url:
-                return UpnpAuditResult(igd_found=True, router_location=location, detail="IGD found; no WANIPConnection control URL.")
+            stype, ctrl_url = _extract_wan_control_url(desc.text[:256 * 1024], location)
+            if not stype or not ctrl_url or not is_safe_lan_device_url(ctrl_url):
+                return UpnpAuditResult(igd_found=True, router_location=location, detail="IGD found; no valid LAN WANIPConnection control URL.")
             for idx in range(max_entries):
                 soap = (
                     '<?xml version="1.0"?>'
