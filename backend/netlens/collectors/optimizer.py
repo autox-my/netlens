@@ -15,6 +15,11 @@ import httpx
 
 from netlens.collectors.adguard import probe_dns_udp
 from netlens.collectors.prober import probe_icmp
+from netlens.collectors.url_safety import (
+    is_safe_outbound_url,
+    is_valid_ping_host,
+    is_valid_wifi_interface,
+)
 from netlens.domain.optimizer import (
     BufferbloatResult,
     DnsBenchmarkResult,
@@ -67,12 +72,15 @@ async def run_dns_benchmark(adguard_host: str = "") -> list[DnsBenchmarkResult]:
 
 async def _ping_df(host: str, payload_bytes: int) -> bool:
     """Send a single Do-Not-Fragment ICMP packet of given payload size."""
+    if not is_valid_ping_host(host):
+        return False
     is_mac = platform.system() == "Darwin"
     cmd = (
         ["ping", "-D", "-c", "1", "-W", "1000", "-s", str(payload_bytes), host]
         if is_mac
         else ["ping", "-M", "do", "-c", "1", "-W", "1", "-s", str(payload_bytes), host]
     )
+    proc = None
     try:
         proc = await asyncio.create_subprocess_exec(
             *cmd,
@@ -81,7 +89,12 @@ async def _ping_df(host: str, payload_bytes: int) -> bool:
         )
         await asyncio.wait_for(proc.communicate(), timeout=2.0)
         return proc.returncode == 0
-    except (TimeoutError, OSError):
+    except TimeoutError:
+        if proc is not None:
+            proc.kill()
+            await proc.wait()
+        return False
+    except OSError:
         return False
 
 
@@ -200,13 +213,16 @@ def detect_wifi_interface(configured_iface: str = "") -> str | None:
 
 async def _fetch_remote_wifi_scan(scan_url: str, scan_token: str) -> tuple[str, str] | None:
     """Call optional on-demand host Wi-Fi scan helper (e.g. Proxmox host wlp4s0)."""
+    if not is_safe_outbound_url(scan_url):
+        logger.warning("Blocked unsafe remote Wi-Fi scan URL: %s", scan_url)
+        return None
     headers = {"Authorization": f"Bearer {scan_token}"} if scan_token else {}
     try:
-        async with httpx.AsyncClient(timeout=15.0) as client:
+        async with httpx.AsyncClient(timeout=15.0, follow_redirects=False) as client:
             resp = await client.get(scan_url, headers=headers)
             if resp.status_code == 200:
                 data = resp.json()
-                raw = str(data.get("raw", ""))
+                raw = str(data.get("raw", ""))[:512 * 1024]
                 iface = str(data.get("interface", "remote-wifi"))
                 if raw.strip():
                     return iface, raw
@@ -225,7 +241,11 @@ async def run_wifi_analysis(
     """Use local Wi-Fi chip or remote host helper when available; otherwise fall back to router syslogs."""
     iface = detect_wifi_interface(configured_iface)
     iw_bin = shutil.which("iw")
+    if iface and not is_valid_wifi_interface(iface):
+        logger.warning("Rejected invalid Wi-Fi interface name: %r", iface)
+        iface = None
     if iface and iw_bin:
+        proc = None
         try:
             proc = await asyncio.create_subprocess_exec(
                 iw_bin,
@@ -242,7 +262,12 @@ async def run_wifi_analysis(
                     raw_iw_output=stdout.decode("utf-8", errors="ignore"),
                     steer_events_24h=steer_events_24h,
                 )
-        except (TimeoutError, OSError) as exc:
+        except TimeoutError:
+            if proc is not None:
+                proc.kill()
+                await proc.wait()
+            logger.warning("Wi-Fi RF scan on %s timed out, falling back", iface)
+        except OSError as exc:
             logger.warning("Wi-Fi RF scan on %s failed, falling back: %s", iface, exc)
 
     if wifi_scan_url.strip():

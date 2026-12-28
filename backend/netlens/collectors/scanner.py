@@ -139,6 +139,7 @@ def parse_ip_neigh_output(output: str) -> list[tuple[str, str, str]]:
 
 
 async def _run_cmd(cmd: list[str], timeout_sec: float = 15.0) -> str | None:
+    proc = None
     try:
         proc = await asyncio.create_subprocess_exec(
             *cmd,
@@ -149,7 +150,12 @@ async def _run_cmd(cmd: list[str], timeout_sec: float = 15.0) -> str | None:
         if proc.returncode != 0:
             return None
         return stdout.decode("utf-8", errors="ignore")
-    except (TimeoutError, OSError):
+    except TimeoutError:
+        if proc is not None:
+            proc.kill()
+            await proc.wait()
+        return None
+    except OSError:
         return None
 
 

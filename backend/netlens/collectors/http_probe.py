@@ -108,7 +108,7 @@ async def probe_http_services(ip: str, open_ports: list[int], timeout_sec: float
     if not web_ports:
         return []
     services: set[str] = set()
-    async with httpx.AsyncClient(verify=False, timeout=timeout_sec, follow_redirects=True) as client:
+    async with httpx.AsyncClient(verify=False, timeout=timeout_sec, follow_redirects=False) as client:
         results = await asyncio.gather(*(_probe_single_http(client, ip, p) for p in web_ports))
     for item in results:
         if item:

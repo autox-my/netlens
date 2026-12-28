@@ -5,10 +5,12 @@ from __future__ import annotations
 import hashlib
 import logging
 from datetime import datetime, timedelta, UTC
+from urllib.parse import urlparse
 
 import httpx
 from pydantic import BaseModel
 
+from netlens.collectors.url_safety import is_safe_outbound_url
 from netlens.domain.privacy import mask_sensitive_text
 from netlens.storage.repository import NetLensRepository
 
@@ -116,11 +118,12 @@ class TaskRouterService:
             headers = self._headers("token")
             prefix = "FG"
         else:
-            api_base = "https://api.github.com" if "github.com" in self.sink_url else self.sink_url
+            parsed_host = (urlparse(self.sink_url).hostname or "").lower()
+            api_base = "https://api.github.com" if parsed_host in {"github.com", "www.github.com"} else self.sink_url
             url = f"{api_base}/repos/{self.sink_repo}/issues"
             headers = self._headers("Bearer")
             prefix = "GH"
-        async with httpx.AsyncClient(timeout=8.0) as client:
+        async with httpx.AsyncClient(timeout=8.0, follow_redirects=False) as client:
             resp = await client.post(url, headers=headers, json={"title": f"[{req.category}] {title}"[:120], "body": body})
         if resp.status_code in {200, 201}:
             num = resp.json().get("number", "?")
@@ -157,6 +160,8 @@ class TaskRouterService:
     async def dispatch(self, req: TaskDispatchRequest, repo: NetLensRepository) -> TaskDispatchResult:
         if not self.configured:
             raise ValueError("Task sink is not configured (set NETLENS_TASK_SINK_TYPE and NETLENS_TASK_SINK_URL).")
+        if not is_safe_outbound_url(self.sink_url):
+            raise ValueError("Task sink URL is blocked by outbound SSRF safety policy.")
         dedupe_key = f"{req.source}:{req.finding_id}"
         existing = await repo.get_dispatched_task(dedupe_key)
         if existing is not None:
