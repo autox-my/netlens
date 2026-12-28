@@ -39,10 +39,10 @@ def parse_syslog_packet(
     """Validate and parse a raw UDP syslog datagram."""
     if not data or len(data) > max_bytes:
         return None
-    if allowlist and source_ip not in allowlist:
+    if not allowlist or source_ip not in allowlist:
         return None
 
-    text = data.decode("utf-8", errors="replace").strip()
+    text = data.decode("utf-8", errors="replace").replace("\x00", "").strip()
     if not text:
         return None
 
@@ -51,8 +51,12 @@ def parse_syslog_packet(
     pri_match = PRI_RE.match(text)
     if pri_match:
         pri = int(pri_match.group(1))
+        if pri < 0 or pri > 191:
+            return None
         severity = SEVERITIES[pri % 8]
         body = pri_match.group(2).strip()
+    if not body:
+        return None
 
     mod_match = MODULE_RE.search(body)
     module = mod_match.group(1).upper() if mod_match else "SYSTEM"

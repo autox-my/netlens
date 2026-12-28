@@ -130,6 +130,8 @@ class SyslogWriteQueue:
             self._batches_flushed += 1
         except Exception:
             self._flush_errors += 1
+            self._dropped_total += len(batch)
+            self._last_drop_at = datetime.now(UTC)
             logger.exception("Failed to flush syslog batch of %d entries", len(batch))
             return
 

@@ -14,7 +14,9 @@ from __future__ import annotations
 import hashlib
 import hmac
 import ipaddress
+import re
 from dataclasses import dataclass
+from urllib.parse import urlparse
 
 from fastapi import APIRouter, FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
@@ -63,10 +65,34 @@ def derive_session_token(api_token: str) -> str:
     return hmac.new(api_token.encode("utf-8"), b"netlens-web-session-v1", hashlib.sha256).hexdigest()
 
 
+_FORWARDED_FOR_RE = re.compile(r'for=(?:"([^"]+)"|([^;,\s]+))', re.IGNORECASE)
+_UNSAFE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+
+
+def _token_digest_equal(provided: str, expected: str) -> bool:
+    """Constant-time fixed-length SHA-256 token comparison rejecting whitespace padding."""
+    if not provided or not expected or provided != provided.strip():
+        return False
+    a = hashlib.sha256(provided.encode("utf-8")).digest()
+    b = hashlib.sha256(expected.encode("utf-8")).digest()
+    return hmac.compare_digest(a, b)
+
+
 def _request_is_strictly_loopback(request: Request) -> bool:
     peer_host = request.client.host if request.client else ""
     if not is_loopback_host(peer_host):
         return False
+    # Reject Cloudflare tunnel / reverse-proxy headers on loopback
+    if request.headers.get("cf-ray") or request.headers.get("cf-connecting-ip"):
+        return False
+    x_real_ip = request.headers.get("x-real-ip", "").strip()
+    if x_real_ip and not is_loopback_host(x_real_ip):
+        return False
+    forwarded = request.headers.get("forwarded", "").strip()
+    if forwarded:
+        matches = [m.group(1) or m.group(2) for m in _FORWARDED_FOR_RE.finditer(forwarded)]
+        if not matches or not all(is_loopback_host(hop) for hop in matches):
+            return False
     xff = request.headers.get("x-forwarded-for", "").strip()
     if xff:
         hops = [part.strip() for part in xff.split(",") if part.strip()]
@@ -95,8 +121,8 @@ def authenticate_request(request: Request, cfg: Settings) -> AuthContext:
 
     auth_header = request.headers.get("authorization", "")
     if auth_header.startswith("Bearer "):
-        candidate = auth_header[7:].strip()
-        if candidate and hmac.compare_digest(candidate, api_token):
+        candidate = auth_header[7:]
+        if _token_digest_equal(candidate, api_token):
             return AuthContext(auth_required=True, authenticated=True, method="bearer")
 
     ts_login = _tailscale_user(request, cfg)
@@ -138,7 +164,7 @@ def build_auth_router(cfg: Settings) -> APIRouter:
             key=SESSION_COOKIE_NAME,
             value=derive_session_token(api_token),
             httponly=True,
-            samesite="lax",
+            samesite="strict",
             secure=is_https,
             path="/",
             max_age=60 * 60 * 24 * 30,
@@ -169,4 +195,11 @@ def install_auth_middleware(app: FastAPI, cfg: Settings) -> None:
                 content={"detail": "unauthorized"},
                 headers={"WWW-Authenticate": "Bearer"},
             )
+        if ctx.method == "cookie" and request.method.upper() in _UNSAFE_METHODS:
+            origin = request.headers.get("origin", "").strip()
+            if origin:
+                parsed = urlparse(origin)
+                expected_host = (request.headers.get("host") or request.url.netloc).lower()
+                if parsed.netloc.lower() != expected_host:
+                    return JSONResponse(status_code=403, content={"detail": "cross-origin mutation forbidden"})
         return await call_next(request)

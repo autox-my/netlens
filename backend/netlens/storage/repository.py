@@ -181,7 +181,11 @@ class NetLensRepository:
         await self._conn.commit()
 
         if self.db_path != ":memory:":
-            self._read_conn = await aiosqlite.connect(self.db_path, timeout=timeout_sec)
+            self._read_conn = await aiosqlite.connect(
+                self.db_path,
+                timeout=timeout_sec,
+                isolation_level=None,
+            )
             self._read_conn.row_factory = aiosqlite.Row
             await self._read_conn.execute(f"PRAGMA busy_timeout={self.busy_timeout_ms}")
             await self._read_conn.execute("PRAGMA query_only=ON")
@@ -351,7 +355,7 @@ class NetLensRepository:
         )
         row = await cursor.fetchone()
         if row is None or row["pct"] is None:
-            return 100.0
+            return 0.0
         return round(float(row["pct"]), 3)
 
     async def save_incident(self, inc: Incident) -> Incident:

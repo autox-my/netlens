@@ -5,16 +5,26 @@ Strictly read-only: queries SQLite through TelemetryService and never executes s
 
 from __future__ import annotations
 
+import hashlib
 import hmac
 import json
 from typing import Any
 
 from fastapi import APIRouter, Header, HTTPException, Request, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from netlens.services.telemetry import TelemetryService
 
 MCP_PROTOCOL_VERSION = "2025-03-26"
+MAX_MCP_BODY_BYTES = 256 * 1024
+
+
+class _InvalidToolParamsError(ValueError):
+    """Raised when an MCP tools/call request carries invalid arguments."""
+
+
+class _UnknownToolError(KeyError):
+    """Raised when an MCP tools/call request names an unknown tool."""
 
 READ_ONLY_ANNOTATIONS = {
     "readOnlyHint": True,
@@ -122,53 +132,80 @@ class JsonRpcRequest(BaseModel):
 
 
 def _verify_bearer(authorization: str | None, expected_token: str) -> None:
-    if not expected_token:
+    expected = expected_token.strip()
+    if not expected:
         raise HTTPException(status_code=503, detail="MCP endpoint disabled: NETLENS_MCP_TOKEN not configured")
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Missing Bearer token")
-    provided = authorization.removeprefix("Bearer ").strip()
-    if not hmac.compare_digest(provided, expected_token):
+    provided = authorization.removeprefix("Bearer ")
+    if not provided or provided != provided.strip():
+        raise HTTPException(status_code=401, detail="Invalid MCP token")
+    a = hashlib.sha256(provided.encode("utf-8")).digest()
+    b = hashlib.sha256(expected.encode("utf-8")).digest()
+    if not hmac.compare_digest(a, b):
         raise HTTPException(status_code=401, detail="Invalid MCP token")
 
 
-async def _dispatch_tool(service: TelemetryService, name: str, args: dict[str, Any]) -> Any:
+def _parse_bounded_int(args: dict[str, Any], key: str, default: int, lo: int, hi: int) -> int:
+    raw = args.get(key, default)
+    if isinstance(raw, bool) or raw is None:
+        raise _InvalidToolParamsError(f"Invalid integer parameter '{key}'")
+    try:
+        val = int(raw)
+    except (TypeError, ValueError) as exc:
+        raise _InvalidToolParamsError(f"Invalid integer parameter '{key}'") from exc
+    return min(max(val, lo), hi)
+
+
+def _parse_opt_str(args: dict[str, Any], key: str) -> str | None:
+    raw = args.get(key)
+    if raw is None:
+        return None
+    if not isinstance(raw, str):
+        raise _InvalidToolParamsError(f"Invalid string parameter '{key}'")
+    return raw
+
+
+async def _dispatch_tool(service: TelemetryService, name: str, args: Any) -> Any:
+    if not isinstance(args, dict):
+        raise _InvalidToolParamsError("Tool arguments must be a JSON object")
     if name == "get_network_health":
         return (await service.get_overview()).model_dump(mode="json")
     if name == "list_incidents":
-        limit = min(max(int(args.get("limit", 20)), 1), 100)
+        limit = _parse_bounded_int(args, "limit", 20, 1, 100)
         return [i.model_dump(mode="json") for i in await service.list_incidents(limit=limit)]
     if name == "get_hop_metrics":
-        minutes = min(max(int(args.get("minutes", 5)), 1), 1440)
+        minutes = _parse_bounded_int(args, "minutes", 5, 1, 1440)
         return [h.model_dump(mode="json") for h in await service.get_hop_snapshots(minutes=minutes)]
     if name == "list_devices":
         return [d.model_dump(mode="json") for d in await service.list_devices()]
     if name == "query_router_logs":
-        limit = min(max(int(args.get("limit", 50)), 1), 200)
+        limit = _parse_bounded_int(args, "limit", 50, 1, 200)
         return [
             s.model_dump(mode="json")
             for s in await service.list_syslog(
                 limit=limit,
-                severity=args.get("severity"),
-                query=args.get("query"),
+                severity=_parse_opt_str(args, "severity"),
+                query=_parse_opt_str(args, "query"),
             )
         ]
     if name == "list_security_alerts":
-        limit = min(max(int(args.get("limit", 50)), 1), 200)
+        limit = _parse_bounded_int(args, "limit", 50, 1, 200)
         return [
             a.model_dump(mode="json")
             for a in await service.list_security_alerts(
                 limit=limit,
-                status=args.get("status"),
-                severity=args.get("severity"),
+                status=_parse_opt_str(args, "status"),
+                severity=_parse_opt_str(args, "severity"),
             )
         ]
     if name == "get_dns_threats":
-        limit = min(max(int(args.get("limit", 50)), 1), 200)
+        limit = _parse_bounded_int(args, "limit", 50, 1, 200)
         return [
             e.model_dump(mode="json")
             for e in await service.list_dns_threats(
                 limit=limit,
-                client_ip=args.get("client_ip"),
+                client_ip=_parse_opt_str(args, "client_ip"),
             )
         ]
     if name == "get_security_audit":
@@ -177,9 +214,9 @@ async def _dispatch_tool(service: TelemetryService, name: str, args: dict[str, A
         latest = await service.get_latest_optimization()
         return latest.model_dump(mode="json") if latest else {"status": "no_runs_yet"}
     if name == "get_router_metrics":
-        hours = min(max(int(args.get("hours", 24)), 1), 168)
+        hours = _parse_bounded_int(args, "hours", 24, 1, 168)
         return (await service.get_router_metrics(hours=hours)).model_dump(mode="json")
-    raise HTTPException(status_code=404, detail=f"Unknown MCP tool: {name}")
+    raise _UnknownToolError(name)
 
 
 def build_mcp_router() -> APIRouter:
@@ -187,12 +224,23 @@ def build_mcp_router() -> APIRouter:
 
     @router.post("/mcp")
     async def mcp_endpoint(
-        payload: JsonRpcRequest,
         request: Request,
         authorization: str | None = Header(default=None),
     ) -> Any:
         settings = request.app.state.settings
         _verify_bearer(authorization, settings.mcp_token)
+
+        cl = request.headers.get("content-length")
+        if cl and cl.isdigit() and int(cl) > MAX_MCP_BODY_BYTES:
+            raise HTTPException(status_code=413, detail="MCP request payload too large")
+        raw_body = await request.body()
+        if len(raw_body) > MAX_MCP_BODY_BYTES:
+            raise HTTPException(status_code=413, detail="MCP request payload too large")
+        try:
+            payload = JsonRpcRequest.model_validate_json(raw_body)
+        except ValidationError as exc:
+            raise HTTPException(status_code=422, detail="Invalid JSON-RPC request") from exc
+
         service: TelemetryService = request.app.state.service
 
         if payload.method.startswith("notifications/"):
@@ -222,8 +270,23 @@ def build_mcp_router() -> APIRouter:
 
         if payload.method == "tools/call":
             tool_name = str(payload.params.get("name", ""))
-            tool_args = payload.params.get("arguments") or {}
-            data = await _dispatch_tool(service, tool_name, tool_args)
+            tool_args = payload.params.get("arguments")
+            if tool_args is None:
+                tool_args = {}
+            try:
+                data = await _dispatch_tool(service, tool_name, tool_args)
+            except _InvalidToolParamsError as exc:
+                return {
+                    "jsonrpc": "2.0",
+                    "id": payload.id,
+                    "error": {"code": -32602, "message": str(exc)},
+                }
+            except _UnknownToolError:
+                return {
+                    "jsonrpc": "2.0",
+                    "id": payload.id,
+                    "error": {"code": -32601, "message": f"Unknown MCP tool: {tool_name}"},
+                }
             return {
                 "jsonrpc": "2.0",
                 "id": payload.id,

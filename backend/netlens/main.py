@@ -168,8 +168,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         @app.get("/{full_path:path}", include_in_schema=False)
         async def serve_spa(full_path: str) -> FileResponse:
+            resolved_root = static_root.resolve()
             candidate = (static_root / full_path).resolve()
-            if full_path and candidate.is_file() and str(candidate).startswith(str(static_root.resolve())):
+            if full_path and candidate.is_file() and candidate.is_relative_to(resolved_root):
                 return FileResponse(str(candidate))
             return FileResponse(str(static_root / "index.html"))
 
