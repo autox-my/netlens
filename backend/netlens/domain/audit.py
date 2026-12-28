@@ -8,7 +8,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from netlens.domain.models import AdGuardSnapshot, AlertSeverity, DeviceRecord, SecurityAlert
-from netlens.domain.privacy import NetworkPrivacySnapshot, mask_sensitive_text
+from netlens.domain.privacy import NetworkPrivacySnapshot, escape_markdown_cell, mask_sensitive_text
 from netlens.domain.security import CRITICAL_PORTS, HIGH_RISK_PORTS, diff_port_baseline
 
 PORT_LABELS: dict[int, str] = {
@@ -189,6 +189,16 @@ def _check_dns_protection(adguard: AdGuardSnapshot) -> AuditCheck:
 
 
 def _check_inventory_and_drift(devices: list[DeviceRecord]) -> AuditCheck:
+    if not devices:
+        return AuditCheck(
+            id="inventory-drift",
+            category="Inventory",
+            title="No LAN devices discovered yet",
+            status="warn",
+            penalty=5,
+            detail="LAN scanner has not observed any devices yet.",
+            remediation="Wait for the initial LAN scan or verify arp-scan / ip neigh access.",
+        )
     untrusted = [d for d in devices if d.is_online and not d.trusted]
     drifted_details: list[str] = []
     for d in devices:
@@ -401,6 +411,9 @@ def render_audit_markdown(report: SecurityAuditReport, mask: bool = False) -> st
         "| :--- | :--- | :--- | :--- |",
     ]
     for c in report.checks:
-        lines.append(f"| {c.status.upper()} | {c.category} | {c.title} | {c.detail} |")
+        lines.append(
+            f"| {c.status.upper()} | {escape_markdown_cell(c.category)} | "
+            f"{escape_markdown_cell(c.title)} | {escape_markdown_cell(c.detail)} |"
+        )
     rendered = "\n".join(lines)
     return mask_sensitive_text(rendered) if mask else rendered

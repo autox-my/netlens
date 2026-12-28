@@ -46,6 +46,7 @@ const handleKeyActivate = (fn: () => void) => (e: ReactKeyboardEvent) => {
 export function TopologyView({ overview, devices, onNavigate }: Props) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [pve, setPve] = useState<PveInventorySnapshot | null>(null);
+  const [maskExportPii, setMaskExportPii] = useState<boolean>(true);
   const [selected, setSelected] = useState<{
     title: string;
     subtitle: string;
@@ -124,12 +125,25 @@ export function TopologyView({ overview, devices, onNavigate }: Props) {
 
   const handleExportSvg = () => {
     if (!svgRef.current) return;
-    const xml = new XMLSerializer().serializeToString(svgRef.current);
+    const clone = svgRef.current.cloneNode(true) as SVGSVGElement;
+    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    if (maskExportPii) {
+      const keepIps = new Set(["1.1.1.1", "8.8.8.8", "9.9.9.9"]);
+      clone.querySelectorAll("text, tspan").forEach((node) => {
+        if (!node.textContent) return;
+        node.textContent = node.textContent
+          .replace(/\b(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\b/g, (full, a, b) =>
+            keepIps.has(full) ? full : `${a}.${b}.x.x`,
+          )
+          .replace(/\b([0-9A-Fa-f]{2}:[0-9A-Fa-f]{2}:[0-9A-Fa-f]{2}):[0-9A-Fa-f]{2}:[0-9A-Fa-f]{2}:[0-9A-Fa-f]{2}\b/g, "$1:**:**:**");
+      });
+    }
+    const xml = new XMLSerializer().serializeToString(clone);
     const blob = new Blob([xml], { type: "image/svg+xml;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "netlens-topology.svg";
+    a.download = maskExportPii ? "netlens-topology-masked.svg" : "netlens-topology.svg";
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -168,6 +182,15 @@ export function TopologyView({ overview, devices, onNavigate }: Props) {
           <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-emerald-400" />Healthy</span>
           <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-amber-400" />Degraded</span>
           <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-rose-500" />Down</span>
+          <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] text-zinc-400">
+            <input
+              type="checkbox"
+              checked={maskExportPii}
+              onChange={(e) => setMaskExportPii(e.target.checked)}
+              className="h-3.5 w-3.5 rounded border-zinc-700 bg-zinc-900 accent-emerald-500"
+            />
+            Mask PII
+          </label>
           <button
             type="button"
             onClick={handleExportSvg}

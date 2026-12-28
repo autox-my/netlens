@@ -30,6 +30,7 @@ from netlens.domain.optimizer import OptimizationReport
 from netlens.domain.pulse import build_diagnostic_explanation, compute_network_health_pulse
 from netlens.domain.privacy import (
     NetworkPrivacySnapshot,
+    escape_markdown_cell,
     is_cgnat_ip,
     mask_sensitive_text,
     parse_router_firmware_syslogs,
@@ -481,11 +482,12 @@ class TelemetryService:
         ]
         for d in devices:
             status = "Online" if d.is_online else "Offline"
-            name = d.custom_name or d.hostname or "Unnamed"
-            apps = ", ".join(d.detected_services) if d.detected_services else "—"
+            name = escape_markdown_cell(d.custom_name or d.hostname or "Unnamed")
+            apps = escape_markdown_cell(", ".join(d.detected_services) if d.detected_services else "—")
             ports = ", ".join(str(p) for p in d.open_ports) if d.open_ports else "—"
             lines.append(
-                f"| {status} | {name} | `{d.ip}` | `{d.mac}` | {d.vendor} | {d.device_type} | {apps} | {ports} |"
+                f"| {status} | {name} | `{escape_markdown_cell(d.ip)}` | `{escape_markdown_cell(d.mac)}` | "
+                f"{escape_markdown_cell(d.vendor)} | {escape_markdown_cell(d.device_type)} | {apps} | {ports} |"
             )
         rendered = "\n".join(lines)
         return mask_sensitive_text(rendered) if mask else rendered

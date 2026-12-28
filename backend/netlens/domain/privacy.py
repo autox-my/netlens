@@ -17,7 +17,11 @@ _MAC_RE = re.compile(
     r"[0-9A-Fa-f]{2}\2[0-9A-Fa-f]{2}\2[0-9A-Fa-f]{2}\b"
 )
 _IPV6_RE = re.compile(r"(?<![0-9A-Za-z:*])[0-9A-Fa-f]*:[0-9A-Fa-f:]*:[0-9A-Fa-f.]*(?:%\w+)?(?![0-9A-Za-z:*])")
-_SECRET_KEYS = r"(?:serial|e?ssid|bssid|passphrase|password|passwd|psk|wpa_?key|token)\w*"
+_CISCO_MAC_RE = re.compile(r"\b([0-9A-Fa-f]{4}\.[0-9A-Fa-f]{2})[0-9A-Fa-f]{2}\.[0-9A-Fa-f]{4}\b")
+_BEARER_RE = re.compile(r"(\bBearer\s+)([A-Za-z0-9._~+/=-]+)", re.I)
+_URL_CREDS_RE = re.compile(r"(https?://[^/\s:@]+:)([^/\s@]+)(@)", re.I)
+_SSID_SPACE_QUOTED_RE = re.compile(r"(\bE?SSID\s+)([\"'])(.*?)\2", re.I)
+_SECRET_KEYS = r"(?:serial|e?ssid|bssid|passphrase|password|passwd|psk|wpa_?key|token|api_?key|client_?secret|secret|auth_?key|cookie)\w*"
 _SECRET_QUOTED_RE = re.compile(rf"({_SECRET_KEYS}[\"']?\s*[:=]\s*)([\"'])(.*?)\2", re.I)
 _SECRET_PLAIN_RE = re.compile(rf"({_SECRET_KEYS}[\"']?\s*[:=]\s*)(?![\"'*\s])([^,;}}\]<\s\r\n]+)", re.I)
 
@@ -162,14 +166,25 @@ def _mask_ipv6_match(m: re.Match[str]) -> str:
     return "xxxx:xxxx::xxxx"
 
 
+def escape_markdown_cell(value: str) -> str:
+    """Sanitize untrusted text for safe interpolation into a Markdown table cell."""
+    cleaned = re.sub(r"[\r\n]+", " ", value).strip()
+    cleaned = cleaned.replace("|", "\\|").replace("<", "&lt;").replace(">", "&gt;")
+    return cleaned
+
+
 def mask_sensitive_text(text: str) -> str:
-    """Redact public IPs, IPv6, MAC suffixes, and secret/SSID values for safe sharing."""
-    out = _SECRET_QUOTED_RE.sub(lambda m: f"{m.group(1)}{m.group(2)}****{m.group(2)}", text)
+    """Redact public IPs, IPv6, MAC suffixes, Bearer/URL creds, and secret/SSID values."""
+    out = _URL_CREDS_RE.sub(r"\1****\3", text)
+    out = _BEARER_RE.sub(r"\1****", out)
+    out = _SSID_SPACE_QUOTED_RE.sub(lambda m: f"{m.group(1)}{m.group(2)}****{m.group(2)}", out)
+    out = _SECRET_QUOTED_RE.sub(lambda m: f"{m.group(1)}{m.group(2)}****{m.group(2)}", out)
     out = _SECRET_PLAIN_RE.sub(lambda m: f"{m.group(1)}****", out)
     out = _MAC_RE.sub(
         lambda m: f"{m.group(1)}{m.group(2)}{m.group(3)}{m.group(2)}{m.group(4)}{m.group(2)}**{m.group(2)}**{m.group(2)}**",
         out,
     )
+    out = _CISCO_MAC_RE.sub(r"\1**.****", out)
     out = _IPV6_RE.sub(_mask_ipv6_match, out)
     out = _IPV4_RE.sub(_mask_ipv4_match, out)
     return out
