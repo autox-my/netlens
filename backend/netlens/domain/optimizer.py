@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import math
 import re
 from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
-BufferbloatGrade = Literal["A+", "A", "B", "C", "D", "F"]
+BufferbloatGrade = Literal["A+", "A", "B", "C", "D", "F", "N/A"]
 WifiBand = Literal["2.4GHz", "5GHz"]
 WifiSource = Literal["rf_scan", "syslog_fallback"]
 
@@ -80,8 +81,13 @@ class OptimizationReport(BaseModel):
 
 def grade_bufferbloat(idle_ms: float | None, loaded_ms: float | None) -> tuple[BufferbloatGrade, float]:
     """Grade latency increase under load (Waveform-style scale)."""
-    if idle_ms is None or loaded_ms is None:
-        return "B", 0.0
+    if (
+        idle_ms is None
+        or loaded_ms is None
+        or not math.isfinite(idle_ms)
+        or not math.isfinite(loaded_ms)
+    ):
+        return "N/A", 0.0
     delta = round(max(0.0, loaded_ms - idle_ms), 2)
     if delta < 5.0:
         return "A+", delta

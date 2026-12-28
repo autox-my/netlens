@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, UTC
+import math
 
 from netlens.domain.audit import SecurityAuditReport
 from netlens.domain.models import (
@@ -27,7 +28,15 @@ _BUFFERBLOAT_SCORES: dict[str, int] = {
 }
 
 
+def _safe_pct(value: float, default: float = 0.0) -> float:
+    if not isinstance(value, (int, float)) or not math.isfinite(value):
+        return default
+    return max(0.0, min(100.0, float(value)))
+
+
 def _clamp(value: float) -> int:
+    if not isinstance(value, (int, float)) or not math.isfinite(value):
+        return 0
     return max(0, min(100, round(value)))
 
 
@@ -49,7 +58,7 @@ def _score_path_stability(
     hops: list[HopSnapshot],
     active_incident: Incident | None,
 ) -> int:
-    score = uptime_pct_24h
+    score = _safe_pct(uptime_pct_24h, default=0.0)
     if active_incident is not None or overall_status == "outage":
         score -= 40.0
     elif overall_status == "degraded":
@@ -57,7 +66,8 @@ def _score_path_stability(
 
     degraded_hops = sum(1 for h in hops if h.status == "degraded")
     down_hops = sum(1 for h in hops if h.status == "down")
-    max_loss = max((h.loss_pct for h in hops), default=0.0)
+    valid_losses = [_safe_pct(h.loss_pct, default=0.0) for h in hops]
+    max_loss = max(valid_losses, default=0.0)
     score -= min(18.0, degraded_hops * 5.0)
     score -= min(30.0, down_hops * 15.0)
     if max_loss > 0:
@@ -134,20 +144,24 @@ def _build_pulse_summary(
     degraded_hops: list[HopSnapshot],
     untrusted_devices: int,
     uptime_pct_24h: float,
+    has_measured_hops: bool = True,
 ) -> str:
+    safe_uptime = _safe_pct(uptime_pct_24h, default=0.0)
     if active_incident is not None:
         return f"Active {active_incident.root_cause.value.upper()} incident: {active_incident.summary}"
     if open_high_crit > 0:
-        return f"{open_high_crit} high/critical security alert(s) open; path uptime {uptime_pct_24h:.2f}%."
+        return f"{open_high_crit} high/critical security alert(s) open; path uptime {safe_uptime:.2f}%."
     if port_drift_hosts > 0:
-        return f"{port_drift_hosts} trusted host(s) exposed new open ports; path uptime {uptime_pct_24h:.2f}%."
+        return f"{port_drift_hosts} trusted host(s) exposed new open ports; path uptime {safe_uptime:.2f}%."
     if degraded_hops:
         hop = degraded_hops[0]
         rtt = f"{hop.median_rtt_ms:.1f} ms" if hop.median_rtt_ms is not None else "elevated"
         return f"{hop.label} latency degraded ({rtt}); local gateway and LAN remain steady."
+    if not has_measured_hops:
+        return "Awaiting live hop probe telemetry; path status unverified."
     if untrusted_devices > 0:
-        return f"Paths healthy ({uptime_pct_24h:.2f}% uptime); {untrusted_devices} untrusted LAN device(s) awaiting review."
-    return f"All hops nominal ({uptime_pct_24h:.2f}% 24h uptime) with background security guard clear."
+        return f"Paths healthy ({safe_uptime:.2f}% uptime); {untrusted_devices} untrusted LAN device(s) awaiting review."
+    return f"All hops nominal ({safe_uptime:.2f}% 24h uptime) with background security guard clear."
 
 
 def compute_network_health_pulse(
@@ -177,6 +191,7 @@ def compute_network_health_pulse(
 
     status = "nominal" if weighted >= 85 else "degraded" if weighted >= 60 else "at_risk"
     degraded_hops = [h for h in hops if h.status in {"degraded", "down"}]
+    has_measured_hops = bool(hops) and any(h.status != "unknown" for h in hops)
     action_label, action_target = _choose_next_action(
         active_incident=active_incident,
         open_high_crit=open_high_crit,
@@ -192,8 +207,16 @@ def compute_network_health_pulse(
         degraded_hops=degraded_hops,
         untrusted_devices=untrusted_devices,
         uptime_pct_24h=uptime_pct_24h,
+        has_measured_hops=has_measured_hops,
     )
-    all_clear = active_incident is None and open_high_crit == 0 and port_drift_hosts == 0
+    all_clear = (
+        has_measured_hops
+        and overall_status != "outage"
+        and not any(h.status == "down" for h in hops)
+        and active_incident is None
+        and open_high_crit == 0
+        and port_drift_hosts == 0
+    )
     clean_since: datetime | None = None
     if all_clear:
         if last_resolved_incident and last_resolved_incident.ended_at:
